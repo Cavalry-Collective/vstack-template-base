@@ -104,20 +104,11 @@ State what you observed (which paths you exercised, what you saw), not just that
 
 These govern the **controller** ring — the default API contract; prefer a more specific project rule where one exists. For anything this section does not cover, follow Microsoft's [Web API design best practices](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design). Where the two differ, this section wins.
 
-### Designing an endpoint
-
-- Design from the screens. List the data each screen shows and each change it makes, then map each one to an operation a caller would guess, even when that costs more endpoints.
-- Model a familiar workflow the way well-known APIs model it, and name the precedent in the spec. Example: a bulk import is a job that the caller creates, adds items to, closes, and reads the status of.
-- Enforce every rule the UI enforces in the domain as well. Take each validation rule from the screen that performs the same action.
-- Use the product's own words for paths, fields and operation names. Where the product has no word, use the term that established tools use.
-- Give each word one meaning across the API. If "complete" confirms an upload, ending a job is "close".
-- When an endpoint replaces an existing backend, keep that backend's outcomes. Reshape any input that accepts invalid combinations (see *Request design*).
-
 ### Resource naming
 
 - Plural, lowercase resource nouns.
 - Hyphens for multi-word names.
-- Give a resource with its own unique ID a top-level item path. Keep its list and its create under the parent. Go no deeper than collection/item/collection.
+- Model parent–child relationships in path segments.
 
 ```text
 /users
@@ -126,18 +117,17 @@ These govern the **controller** ring — the default API contract; prefer a more
 /payment-methods
 ```
 
-- Accept only IDs in path parameters. Find an item by another unique value, such as a slug, with a list filter that returns zero or one item. Reject that filter when it is combined with narrowing filters.
 - Give each parameter and field one kind of value. `memberId` never means a user ID in one case and an invitation ID in another.
-- Address a resource by an identifier the data model keeps stable. When that identifier is less intuitive than another, record the trade-off in the spec.
 - Offer one way to do each thing. Serve a scope or a subset of a collection with filters and sorting on its one list endpoint. Example: `GET /files?projectId=…&starred=true&sortBy=starredAt&sortOrder=desc`.
 - Name an input so its scope is clear: `allMine` or `allFiles`, not `all`.
+- Use the product's own words for paths, fields and operation names. Where the product has no word, use the term that established tools use.
+- Give each word one meaning across the API. If "complete" confirms an upload, ending a job is "close".
 
 ### Visibility and versioning
 
 - `/internal/v1` for internal APIs, `/external/v1` for external APIs.
 - Default to internal when visibility is unclear.
 - Do not expose an endpoint externally until its consumers, permissions, and contract are clear.
-- Expose externally only the operations an outside integrator needs. Account, billing, membership administration and sign-in stay internal unless a named consumer needs them.
 - An internal route accepts only the first-party session credential. It returns `403` to an external credential such as an API key.
 - One unauthenticated, unversioned **`/health`** route answers liveness (no dependency fan-out, no auth guard) — deploy pipelines and uptime checks hit it. Anything deeper (a DB check) is a separate, authenticated route added only when needed.
 
@@ -146,13 +136,11 @@ These govern the **controller** ring — the default API contract; prefer a more
 - `GET` retrieve · `POST` create · `PUT` update (full-resource replace) · `DELETE` remove.
 - No `PATCH` by default — `PUT` replaces the whole resource. Introduce `PATCH` only as a project-wide decision with documented merge semantics, never per-endpoint.
 - Flag method/intent mismatches — `GET` that mutates, `POST` for plain retrieval without a clear reason.
-- `PUT` accepts every field that can change freely, including fields the app's own screens do not edit. A create accepts every field the update can set.
-- Give each user action its own operation. Do not add a mode, type or status field that switches what one operation does.
+- `PUT` accepts only fields that can change freely, with no business rule controlling the change. A create accepts every field the update can set.
 - Change a field that business rules control, such as a status, through its own action and keep it out of `PUT`. When no standard method fits an action, `POST` to a sub-path named after the verb: `POST /orders/{orderId}/cancel`.
-- Model an on/off state of one resource as a singular sub-path. `POST` sets it, `DELETE` clears it, and a repeat succeeds with no change: `POST /files/{fileId}/star`.
 - Keep one operation when only the selection of targets differs. Make "select everything" an explicit, named input such as `allMine: true`. An empty selection returns `400`.
-- Take one item where clients act on one item, and a batch where they act on several. Decide from how the screens use it.
-- Send no body with `DELETE`. Put one target in the path and several in a repeated query parameter: `DELETE /files?fileId=a&fileId=b`.
+- Take one item where clients act on one item, and a batch where they act on several. Decide from real use.
+- Model a familiar workflow the way well-known APIs model it, and name the precedent in the spec. Example: a bulk import is a job that the caller creates, adds items to, closes, and reads the status of.
 - Give a short-lived job, such as an import, create, read and delete but no update. To change a job, the caller creates a new one.
 
 ### Request design
@@ -206,6 +194,14 @@ Each endpoint defines its required permissions, request schema, response schema,
 - List the invalid input combinations each endpoint rejects.
 - Grant a person the same access through the API as the product gives them. Document the permission the product intends, even where an existing backend does not check it.
 - Where one option of an operation needs a higher permission, check it in the same operation and state both permissions.
+
+### Endpoints derived from screens or an existing backend
+
+Apply these when you design endpoints from screens, mockups, or an existing backend.
+
+- List the data each screen shows and each change it makes, then map each one to an operation a caller would guess, even when that costs more endpoints.
+- Enforce every rule the UI enforces in the domain as well. Take each validation rule from the screen that performs the same action.
+- When an endpoint replaces an existing backend, keep that backend's outcomes. Reshape any input that accepts invalid combinations (see *Request design*).
 
 ## Cross-cutting concerns
 
