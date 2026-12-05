@@ -104,6 +104,8 @@ State what you observed (which paths you exercised, what you saw), not just that
 
 These govern the **controller** ring — the default API contract; prefer a more specific project rule where one exists.
 
+Model a familiar workflow the way a well-known API models it, and name the precedent in the spec. Check the [Stripe API](https://docs.stripe.com/api) first.
+
 ### Resource naming
 
 - Plural, lowercase resource nouns.
@@ -135,27 +137,41 @@ These govern the **controller** ring — the default API contract; prefer a more
 - Flag method/intent mismatches — `GET` that mutates, `POST` for plain retrieval without a clear reason.
 - `PUT` accepts only fields that can change freely, with no business rule controlling the change. A create accepts every field the update can set.
 - Change a field that business rules control, such as a status, through its own action and keep it out of `PUT`. When no standard method fits an action, `POST` to a sub-path named after the verb: `POST /orders/{orderId}/cancel`.
-- Keep one operation when only the selection of targets differs. Make "select everything" an explicit, named input such as `allMine: true`. An empty selection returns `400`.
-- Take one item where clients act on one item, and a batch where they act on several. Decide from real use.
-- Model a familiar workflow the way well-known APIs model it, and name the precedent in the spec. Example: a bulk import is a job that the caller creates, adds items to, closes, and reads the status of.
-- Give a short-lived job, such as an import, create, read and delete but no update. To change a job, the caller creates a new one.
 
 ### Request design
 
-A client must not be able to build an invalid request. Every request that passes validation has defined behaviour. Express each rule below in the request schema that the controller validates, so a broken request returns `400` before any use case runs.
+Design each request schema so that it accepts only valid, unambiguous input. A request that passes the schema needs no further shape checks in the use case. The controller validates the schema at the edge and returns `400` with `error.details` for anything it rejects.
 
-- Express "send A or B" as exclusive alternatives, each a closed shape. A description that says "send either" is not enough.
-- Express fields that depend on a type as one shape per type, selected by a discriminator field. A field that one type needs does not appear on the others.
-- Use one enum for a state instead of two booleans that can contradict each other.
-- Reject unknown fields in every request body, so a misspelt field returns `400`.
-- Require at least one item and unique items in every request array. Set a maximum only where the system has a real limit.
-- Take one list whose items are each one kind, in place of a parallel list per kind: `recipients: [{ "userId": "…" }, { "email": "…" }]`.
+Shape:
+
+- Model mutually exclusive inputs as alternatives: exactly one of a fixed set of closed shapes. A description that says "send A or B" is not enough.
+- Model fields that depend on a kind as one shape per kind, selected by a discriminator field. A field that one kind needs does not appear on another.
+- Choose the least generic shape that works: named fields over a free-form map, and an enum over a free string.
+- Use one enum for a state instead of booleans that can contradict each other.
 - Group fields that only mean something together into one object, and require the object as a whole.
-- Give every query parameter a type, format, enum or bounds. Reject filters that cannot apply together.
+- Take one list whose items are each one kind, in place of a parallel list per kind: `recipients: [{ "userId": "…" }, { "email": "…" }]`.
+
+Bounds:
+
+- Reject unknown fields in every request body.
+- Give every field and query parameter a type and its bounds: a format, an enum, a range or a length.
+- Require at least one item and unique items in every request array. Set a maximum only where the system has a real limit.
+- Reject query parameters that cannot apply together.
 - State whether a batch is all-or-nothing. Reject a batch that names the same item twice.
+
+Defaults:
+
 - Require an input when any default could stop working as the caller's situation changes. Example: a default of "the user's only organisation" breaks the day they join a second.
 - Set each default to what the product does today. Check the code before you set one.
 - Accept an input that repeats what the server already knows when it matches. Return an error only when it contradicts.
+
+Keep rules that need stored data in the domain, such as whether a record exists or a transition is allowed. They return `404` or `409`, not `400`.
+
+Basis for these rules:
+
+- "Make illegal states unrepresentable" (Yaron Minsky), applied to the HTTP boundary in Mark Seemann's [Domain modelling with REST](https://blog.ploeh.dk/2016/12/07/domain-modelling-with-rest/).
+- Google [AIP-146](https://google.aip.dev/146): prefer a oneof, and the least generic option, over generic or polymorphic fields.
+- [RFC 9413](https://www.rfc-editor.org/rfc/rfc9413.html): tolerating unexpected input lets defects spread, so reject it.
 
 ### Pagination
 
