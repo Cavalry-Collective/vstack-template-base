@@ -104,8 +104,6 @@ State what you observed (which paths you exercised, what you saw), not just that
 
 These govern the **controller** ring — the default API contract; prefer a more specific project rule where one exists.
 
-Model familiar workflows on established APIs, and name the precedent in the spec. Consult the [Stripe API](https://docs.stripe.com/api) first for workflow design and naming conventions.
-
 ### Resource naming
 
 - Plural, lowercase resource nouns.
@@ -117,9 +115,6 @@ Model familiar workflows on established APIs, and name the precedent in the spec
 /users/{userId}/orders
 /payment-methods
 ```
-
-- Name an input so its scope is clear: `allMine` or `allFiles`, not `all`.
-- Use the product's own words for paths, fields and operation names. Where the product has no word, use the term that established tools use.
 
 ### Visibility and versioning
 
@@ -133,47 +128,6 @@ Model familiar workflows on established APIs, and name the precedent in the spec
 - `GET` retrieve · `POST` create · `PUT` update (full-resource replace) · `DELETE` remove.
 - No `PATCH` by default — `PUT` replaces the whole resource. Introduce `PATCH` only as a project-wide decision with documented merge semantics, never per-endpoint.
 - Flag method/intent mismatches — `GET` that mutates, `POST` for plain retrieval without a clear reason.
-- `PUT` accepts only fields that can change freely, with no business rule controlling the change. A create accepts every field the update can set.
-- Change a field that business rules control, such as a status, through its own action and keep it out of `PUT`. When no standard method fits an action, `POST` to a sub-path named after the verb: `POST /orders/{orderId}/cancel`.
-
-### Request design
-
-To prevent invalid or conflicting input from reaching the use case, design each request schema so that every accepted request has exactly one meaning. The use case should never have to choose between competing inputs or infer the caller's intent.
-
-Close the schema:
-
-- Validate the entire request against its schema in the controller before the use case runs.
-- Reject any body field or query parameter not defined in the schema. Example: a misspelt `dueDat` returns `400` rather than silently saving the task without a due date.
-- Accept unrecognised request headers.
-- Define a type and applicable constraints for every field and query parameter, such as a format, enum, range, or maximum length. Set a maximum size for every array.
-- Use named fields instead of free-form maps, and enums instead of unrestricted strings.
-- Define one documented meaning for the absence of each optional field. Reject `null` unless the schema documents a meaning distinct from absence.
-
-Remove conflicts through the request structure:
-
-- Model alternatives as a single field that accepts exactly one of a fixed set of shapes, distinguished by a `type` field. Each shape contains only the fields required by its type. Example: `"recipient": { "type": "user", "userId": "…" }` or `"recipient": { "type": "email", "email": "…" }`, instead of separate optional `userId` and `email` fields.
-- Group fields that are valid only together into a single object, and make the object optional as a whole. Example: `"dateRange": { "from": "…", "to": "…" }`, instead of separate optional `from` and `to` fields.
-- Replace potentially contradictory booleans with a single enum. Example: `"visibility": "private" | "team" | "public"`, instead of `isPrivate` and `isPublic`.
-- Do not accept values that the server derives from other inputs. Example: accept `items`, not both `items` and `total`.
-- When a `PUT` body includes a server-owned field, such as `id` or `createdAt`, accept it only if it matches the stored value. Return `400` if it differs.
-- Reject arrays that reference the same record more than once.
-
-Enforce rules that the schema cannot express:
-
-- Validate rules involving relationships between field values, such as `startDate` preceding `endDate`, in the domain. Return `400` for violations, and document each rule in the endpoint contract.
-- Validate rules that depend on stored data, such as whether a record exists or a state transition is allowed, in the domain. Return `404` or `409`, as appropriate.
-
-Evolve request schemas without breaking existing callers:
-
-- Start with the strictest bounds that the requirements allow. Relaxing a bound later preserves compatibility with existing callers; tightening it breaks compatibility.
-- Introduce new fields as optional, with defaults that preserve existing behaviour.
-- Deploy the backend that accepts a new field before any client begins sending it.
-
-Notes:
-
-- These rules apply only to requests. Clients must ignore unrecognised fields in responses.
-- Rejecting an unknown field alerts the caller to a typing mistake or version mismatch. Silently dropping the field hides both problems and prevents future use of that field name.
-- Basis: Zalando [rule 109](https://opensource.zalando.com/restful-api-guidelines/#109) and [rule 107](https://opensource.zalando.com/restful-api-guidelines/#107); [Azure REST API guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md); Google [AIP-146](https://google.aip.dev/146), [AIP-180](https://google.aip.dev/180) and [AIP-203](https://google.aip.dev/203); [RFC 9413](https://www.rfc-editor.org/rfc/rfc9413.html); Alexis King, [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/); Yaron Minsky, [Effective ML Revisited](https://blog.janestreet.com/effective-ml-revisited/).
 
 ### Pagination
 
@@ -206,7 +160,64 @@ Success shapes for symmetry: a single resource is returned as the object itself 
 
 Each endpoint defines its required permissions, request schema, response schema, validation rules, and error behaviour. Each request field defines its name, type, required/optional status, description, and validation constraints.
 
-- List the invalid input combinations each endpoint rejects.
+## API design
+
+These rules decide what each endpoint accepts and what it means, so that callers find the API predictable and hard to misuse. They sit on top of the *RESTful conventions*, which fix paths, methods, and response shapes.
+
+Model familiar workflows on established APIs, and name the precedent in the spec. Consult the [Stripe API](https://docs.stripe.com/api) first for workflow design and naming conventions.
+
+### Naming
+
+- Use the product's own words for paths, fields and operation names. Where the product has no word, use the term that established tools use.
+- Name an input so its scope is clear: `allMine` or `allFiles`, not `all`.
+
+### Updates and actions
+
+- `PUT` accepts only fields that can change freely, with no business rule controlling the change. A create accepts every field the update can set.
+- Change a field that business rules control, such as a status, through its own action and keep it out of `PUT`. When no standard method fits an action, `POST` to a sub-path named after the verb: `POST /orders/{orderId}/cancel`.
+
+### Request design
+
+To prevent invalid or conflicting input from reaching the use case, design each request schema so that every accepted request has exactly one meaning. The use case should never have to choose between competing inputs or infer the caller's intent.
+
+Close the schema:
+
+- Validate the entire request against its schema in the controller before the use case runs.
+- Reject any body field or query parameter not defined in the schema. Example: a misspelt `dueDat` returns `400` rather than silently saving the task without a due date.
+- Accept unrecognised request headers.
+- Define a type and applicable constraints for every field and query parameter, such as a format, enum, range, or maximum length. Set a maximum size for every array.
+- Use named fields instead of free-form maps, and enums instead of unrestricted strings.
+- Define one documented meaning for the absence of each optional field. Reject `null` unless the schema documents a meaning distinct from absence.
+
+Remove conflicts through the request structure:
+
+- Model alternatives as a single field that accepts exactly one of a fixed set of shapes, distinguished by a `type` field. Each shape contains only the fields required by its type. Example: `"recipient": { "type": "user", "userId": "…" }` or `"recipient": { "type": "email", "email": "…" }`, instead of separate optional `userId` and `email` fields.
+- Group fields that are valid only together into a single object, and make the object optional as a whole. Example: `"dateRange": { "from": "…", "to": "…" }`, instead of separate optional `from` and `to` fields.
+- Replace potentially contradictory booleans with a single enum. Example: `"visibility": "private" | "team" | "public"`, instead of `isPrivate` and `isPublic`.
+- Do not accept values that the server derives from other inputs. Example: accept `items`, not both `items` and `total`.
+- When a `PUT` body includes a server-owned field, such as `id` or `createdAt`, accept it only if it matches the stored value. Return `400` if it differs.
+- Reject arrays that reference the same record more than once.
+
+Enforce rules that the schema cannot express:
+
+- Validate rules involving relationships between field values, such as `startDate` preceding `endDate`, in the domain. Return `400` for violations, and document each rule in the endpoint contract.
+- Validate rules that depend on stored data, such as whether a record exists or a state transition is allowed, in the domain. Return `404` or `409`, as appropriate.
+- List in the endpoint contract the invalid input combinations that each endpoint rejects.
+
+Evolve request schemas without breaking existing callers:
+
+- Start with the strictest bounds that the requirements allow. Relaxing a bound later preserves compatibility with existing callers; tightening it breaks compatibility.
+- Introduce new fields as optional, with defaults that preserve existing behaviour.
+- Deploy the backend that accepts a new field before any client begins sending it.
+
+Notes:
+
+- These rules apply only to requests. Clients must ignore unrecognised fields in responses.
+- Rejecting an unknown field alerts the caller to a typing mistake or version mismatch. Silently dropping the field hides both problems and prevents future use of that field name.
+- Basis: Zalando [rule 109](https://opensource.zalando.com/restful-api-guidelines/#109) and [rule 107](https://opensource.zalando.com/restful-api-guidelines/#107); [Azure REST API guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md); Google [AIP-146](https://google.aip.dev/146), [AIP-180](https://google.aip.dev/180) and [AIP-203](https://google.aip.dev/203); [RFC 9413](https://www.rfc-editor.org/rfc/rfc9413.html); Alexis King, [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/); Yaron Minsky, [Effective ML Revisited](https://blog.janestreet.com/effective-ml-revisited/).
+
+### Permissions
+
 - Grant a person the same access through the API as the product gives them. Document the permission the product intends, even where an existing backend does not check it.
 - Where one option of an operation needs a higher permission, check it in the same operation and state both permissions.
 
