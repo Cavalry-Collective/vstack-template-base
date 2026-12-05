@@ -104,7 +104,7 @@ State what you observed (which paths you exercised, what you saw), not just that
 
 These govern the **controller** ring — the default API contract; prefer a more specific project rule where one exists.
 
-Model familiar workflows on established APIs, and name the precedent in the spec. Consult the [Stripe API](https://docs.stripe.com/api) first for workflow design and naming conventions. Follow *Request design* when shaping request bodies, even where Stripe differs.
+Model familiar workflows on established APIs, and name the precedent in the spec. Consult the [Stripe API](https://docs.stripe.com/api) first for workflow design and naming conventions.
 
 ### Resource naming
 
@@ -118,10 +118,8 @@ Model familiar workflows on established APIs, and name the precedent in the spec
 /payment-methods
 ```
 
-- Offer one way to do each thing. Serve a scope or a subset of a collection with filters and sorting on its one list endpoint. Example: `GET /files?projectId=…&starred=true&sortBy=starredAt&sortOrder=desc`.
 - Name an input so its scope is clear: `allMine` or `allFiles`, not `all`.
 - Use the product's own words for paths, fields and operation names. Where the product has no word, use the term that established tools use.
-- Give each word one meaning across the API. If "complete" confirms an upload, ending a job is "close".
 
 ### Visibility and versioning
 
