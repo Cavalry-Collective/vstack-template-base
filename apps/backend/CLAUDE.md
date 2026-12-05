@@ -88,7 +88,7 @@ The architecture exists to make testing cheap — exploit it. Each ring maps to 
 - **Domain — pure unit tests.** No mocks, no I/O (the ring forbids I/O, so its tests need none). Assert the invariants and rules directly.
 - **Service — use-case tests.** Drive the use case with in-memory fakes of the ports (the composition-root swap described in *Wiring*); assert orchestration and transaction boundaries, not the database.
 - **Repo — integration tests.** Run against a real database / external sandbox; assert the mapper round-trips and the queries behave.
-- **Controller — contract tests.** Assert status codes, validation rejection, auth guards, and request/response schema (see *Endpoint contract* and *Status codes*).
+- **Controller — contract tests.** Assert status codes, validation rejection (one request for each invalid combination the endpoint contract lists), auth guards, and request/response schema (see *Endpoint contract* and *Status codes*).
 
 ## Verifying a change
 
@@ -102,25 +102,43 @@ State what you observed (which paths you exercised, what you saw), not just that
 
 ## RESTful conventions
 
-These govern the **controller** ring — the default API contract; prefer a more specific project rule where one exists.
+These govern the **controller** ring — the default API contract; prefer a more specific project rule where one exists. For anything this section does not cover, follow Microsoft's [Web API design best practices](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design). Where the two differ, this section wins.
+
+### Designing an endpoint
+
+- Design from the screens. List the data each screen shows and each change it makes, then map each one to an operation a caller would guess, even when that costs more endpoints.
+- Model a familiar workflow the way well-known APIs model it, and name the precedent in the spec. Example: a bulk import is a job that the caller creates, adds items to, closes, and reads the status of.
+- Enforce every rule the UI enforces in the domain as well. Take each validation rule from the screen that performs the same action.
+- Use the product's own words for paths, fields and operation names. Where the product has no word, use the term that established tools use.
+- Give each word one meaning across the API. If "complete" confirms an upload, ending a job is "close".
+- When an endpoint replaces an existing backend, keep that backend's outcomes. Reshape any input that accepts invalid combinations (see *Request design*).
 
 ### Resource naming
 
 - Plural, lowercase resource nouns.
 - Hyphens for multi-word names.
-- Model parent–child relationships in path segments.
+- Give a resource with its own unique ID a top-level item path. Keep its list and its create under the parent. Go no deeper than collection/item/collection.
 
 ```text
 /users
-/users/{userId}/orders
+/users/{userId}/orders     list and create a user's orders
+/orders/{orderId}          read, update and delete one order
 /payment-methods
 ```
+
+- Accept only IDs in path parameters. Find an item by another unique value, such as a slug, with a list filter that returns zero or one item. Reject that filter when it is combined with narrowing filters.
+- Give each parameter and field one kind of value. `memberId` never means a user ID in one case and an invitation ID in another.
+- Address a resource by an identifier the data model keeps stable. When that identifier is less intuitive than another, record the trade-off in the spec.
+- Offer one way to do each thing. Serve a scope or a subset of a collection with filters and sorting on its one list endpoint. Example: `GET /files?projectId=…&starred=true&sortBy=starredAt&sortOrder=desc`.
+- Name an input so its scope is clear: `allMine` or `allFiles`, not `all`.
 
 ### Visibility and versioning
 
 - `/internal/v1` for internal APIs, `/external/v1` for external APIs.
 - Default to internal when visibility is unclear.
 - Do not expose an endpoint externally until its consumers, permissions, and contract are clear.
+- Expose externally only the operations an outside integrator needs. Account, billing, membership administration and sign-in stay internal unless a named consumer needs them.
+- An internal route accepts only the first-party session credential. It returns `403` to an external credential such as an API key.
 - One unauthenticated, unversioned **`/health`** route answers liveness (no dependency fan-out, no auth guard) — deploy pipelines and uptime checks hit it. Anything deeper (a DB check) is a separate, authenticated route added only when needed.
 
 ### Methods
@@ -128,6 +146,31 @@ These govern the **controller** ring — the default API contract; prefer a more
 - `GET` retrieve · `POST` create · `PUT` update (full-resource replace) · `DELETE` remove.
 - No `PATCH` by default — `PUT` replaces the whole resource. Introduce `PATCH` only as a project-wide decision with documented merge semantics, never per-endpoint.
 - Flag method/intent mismatches — `GET` that mutates, `POST` for plain retrieval without a clear reason.
+- `PUT` accepts every field that can change freely, including fields the app's own screens do not edit. A create accepts every field the update can set.
+- Give each user action its own operation. Do not add a mode, type or status field that switches what one operation does.
+- Change a field that business rules control, such as a status, through its own action and keep it out of `PUT`. When no standard method fits an action, `POST` to a sub-path named after the verb: `POST /orders/{orderId}/cancel`.
+- Model an on/off state of one resource as a singular sub-path. `POST` sets it, `DELETE` clears it, and a repeat succeeds with no change: `POST /files/{fileId}/star`.
+- Keep one operation when only the selection of targets differs. Make "select everything" an explicit, named input such as `allMine: true`. An empty selection returns `400`.
+- Take one item where clients act on one item, and a batch where they act on several. Decide from how the screens use it.
+- Send no body with `DELETE`. Put one target in the path and several in a repeated query parameter: `DELETE /files?fileId=a&fileId=b`.
+- Give a short-lived job, such as an import, create, read and delete but no update. To change a job, the caller creates a new one.
+
+### Request design
+
+A client must not be able to build an invalid request. Every request that passes validation has defined behaviour. Express each rule below in the request schema that the controller validates, so a broken request returns `400` before any use case runs.
+
+- Express "send A or B" as exclusive alternatives, each a closed shape. A description that says "send either" is not enough.
+- Express fields that depend on a type as one shape per type, selected by a discriminator field. A field that one type needs does not appear on the others.
+- Use one enum for a state instead of two booleans that can contradict each other.
+- Reject unknown fields in every request body, so a misspelt field returns `400`.
+- Require at least one item and unique items in every request array. Set a maximum only where the system has a real limit.
+- Take one list whose items are each one kind, in place of a parallel list per kind: `recipients: [{ "userId": "…" }, { "email": "…" }]`.
+- Group fields that only mean something together into one object, and require the object as a whole.
+- Give every query parameter a type, format, enum or bounds. Reject filters that cannot apply together.
+- State whether a batch is all-or-nothing. Reject a batch that names the same item twice.
+- Require an input when any default could stop working as the caller's situation changes. Example: a default of "the user's only organisation" breaks the day they join a second.
+- Set each default to what the product does today. Check the code before you set one.
+- Accept an input that repeats what the server already knows when it matches. Return an error only when it contradicts.
 
 ### Pagination
 
@@ -159,6 +202,10 @@ Success shapes for symmetry: a single resource is returned as the object itself 
 ### Endpoint contract
 
 Each endpoint defines its required permissions, request schema, response schema, validation rules, and error behaviour. Each request field defines its name, type, required/optional status, description, and validation constraints.
+
+- List the invalid input combinations each endpoint rejects.
+- Grant a person the same access through the API as the product gives them. Document the permission the product intends, even where an existing backend does not check it.
+- Where one option of an operation needs a higher permission, check it in the same operation and state both permissions.
 
 ## Cross-cutting concerns
 

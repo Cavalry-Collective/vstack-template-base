@@ -27,6 +27,10 @@ Adopt it before creating the first tenant-owned table. Choose one tenant noun an
 
 Use an organisation identifier in the URL path by default. Add subdomain or custom-domain resolution only for a product requirement.
 
+- When a credential belongs to one organisation, such as an API key, take the organisation from the credential and leave it out of the path.
+- Accept an organisation ID sent with such a credential when it matches. Return `404` when it names another organisation.
+- Require the organisation ID on every request made with a credential that covers several organisations. Never default it.
+
 Run one guard before the handler:
 
 1. authenticate the user;
