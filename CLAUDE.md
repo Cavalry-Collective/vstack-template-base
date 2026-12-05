@@ -67,11 +67,31 @@ Readable code is a review priority. A reviewer should understand intent from nam
 - Names are precise and state business meaning, not mechanics.
 - No abbreviations unless standard in the domain or codebase. No misleading names. No single-letter variables outside trivial loop counters and conventional math.
 
-#### Comments
+### Comments
 
-- Comments explain **why** — the constraint, tradeoff, or external quirk behind the code — never what.
-- Delete any comment that repeats what the code says.
-- Notes to the reviewer ("fixed X here") go in the commit message, not in comments.
+Comments carry context that the code cannot express. These rules apply to every file that supports comments, including config, workflow, migration and infrastructure files.
+
+- Default to no comment. Make the code clear through names, structure and types.
+- Write a comment only when the code cannot express the context. Valid reasons:
+  - An external constraint or requirement.
+  - A platform or dependency quirk.
+  - The reason behind a non-obvious business rule.
+  - A necessary but non-obvious tradeoff or invariant.
+- If a comment would explain unclear code, improve the code instead.
+- Do not write comments that:
+  - Restate what the code does.
+  - Narrate implementation steps.
+  - Make up for unclear names or structure.
+  - Record change history, such as "added X" or "previously Y".
+  - Describe a temporary state without saying why it exists.
+  - Address reviewers or refer to review discussions.
+  - Label sections or repeat headings.
+- Keep change history in commit messages. Keep review discussion in the PR.
+- Write a TODO only for specific, actionable work that remains. Do not write vague reminders or speculative improvements. Each TODO needs a tracked follow-up (see *Definition of Done*).
+- Every comment other than a TODO must pass both tests. If either answer is no, delete the comment.
+  1. Would removing it lose important information that the code cannot show?
+  2. Would it still be needed if the file had been written this way from the start?
+- If you are unsure, leave the comment out.
 
 ## Documentation style
 
@@ -100,7 +120,7 @@ Load-bearing engineering rules; honor them on every change. They are stack- and 
 - **Goal-driven execution.** Define success criteria and loop until verified. Turn requests into measurable objectives with a brief plan and a verification step per phase, so each phase can iterate to a clear success marker. Verified means observed, not inferred: before calling a change done, run it and state the evidence you saw. What "run it" means per change type lives in each app's `CLAUDE.md` (frontend/backend) and in `infra/CLAUDE.md` for infrastructure; record the evidence in the PR's Demo section.
 - **Don't reinvent existing solutions.** Use established libraries and project utilities for dates, money, validation, retry, pagination, parsing, and formatting rather than hand-rolling them — especially date/timezone math. Don't duplicate existing abstractions or wrap a library without a clear reason. Before adding a new dependency, confirm an existing dependency or shared util doesn't already cover it, and prefer well-maintained, widely-used, permissively-licensed packages. Weigh the cost the YAGNI rule already requires you to justify: for the frontend, bundle and transitive weight (a few lines can beat a large dep for a cached SPA); for the backend, transitive and security surface. A trivial, stable one-liner doesn't earn a dependency — but dates, money, timezones, auth, and crypto always do; never hand-roll those.
 - **Don't overfit to the immediate request.** Solve the general problem, not just the demonstrated case. Avoid hardcoding strings, IDs, statuses, roles, or regions; handle the empty, invalid, duplicate, retry, timeout, and permission cases, not only the happy path; and write tests that assert behavior rather than mirror the implementation.
-- **Keep implementations clean, not mechanical.** No noisy logs, no broad `try/catch` that hides errors, no unused parameters or dead branches, no defensive code without a clear failure model. (Comment rules: *Readability and Naming*.)
+- **Keep implementations clean, not mechanical.** No noisy logs, no broad `try/catch` that hides errors, no unused parameters or dead branches, no defensive code without a clear failure model. (Comment rules: *Comments*.)
 
 ## Definition of Done
 
@@ -191,7 +211,7 @@ Before opening the PR, have the most capable available model review the full dif
 - **Security:** missing access checks, injection and leaked secrets.
 - **Performance:** unnecessary queries or redundant work inside loops.
 - **Tests:** missing or weak tests for each changed behaviour.
-- **Fit:** the change belongs in the right layer, and no business logic leaks out of it. It follows existing patterns instead of adding local variations. A flawed pattern is fixed across the repo in a separate change. It does not reformat, refactor or restyle unrelated code or UI, and removes only the imports it made redundant. The code is readable, names convey business meaning, and it follows the rules in this file and the area `CLAUDE.md` files.
+- **Fit:** the change belongs in the right layer, and no business logic leaks out of it. It follows existing patterns instead of adding local variations. A flawed pattern is fixed across the repo in a separate change. It does not reformat, refactor or restyle unrelated code or UI, and removes only the imports it made redundant. The code is readable, names convey business meaning, every comment passes the tests in *Comments*, and it follows the rules in this file and the area `CLAUDE.md` files.
 - **Simplicity:** the change adds no abstraction, dependency or setting it does not need (YAGNI). Add an abstraction only when a second caller needs it, because one built for a single caller usually guesses the shape wrong. If a simpler option would work, use it.
 
 The reviewer reports each finding with the file, line number, problem and suggested fix. Fix every valid finding, then run the checks in step 5. List any finding you chose not to fix, and why, in the PR description.
