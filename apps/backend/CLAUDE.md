@@ -134,11 +134,11 @@ These govern the **controller** ring — the default API contract; prefer a more
 
 Make invalid input impossible to send.
 
-- Reject input that is invalid, contradictory or ambiguous. Never guess what the caller meant.
-- Reject unknown fields. Do not ignore them.
-- Use an enum for any field with a fixed set of values. Do not accept free text for it.
-- Shape the input so that conflicting fields cannot be sent together. Where that is not possible, reject the combination.
-- Give each optional field one documented default. Choose the safest, least surprising behaviour.
+- Reject invalid, contradictory or ambiguous input. Never guess the caller's intent.
+- Reject unknown fields rather than silently ignoring them.
+- Use enums for fields with a fixed set of values. Do not accept free text for these fields.
+- Structure the input so that conflicting fields cannot be submitted together. Where this is not possible, reject conflicting combinations.
+- Define and document a single default value for each optional field. Choose the safest and least surprising behaviour.
 
 ### Pagination
 
