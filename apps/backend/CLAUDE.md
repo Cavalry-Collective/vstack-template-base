@@ -88,7 +88,7 @@ The architecture exists to make testing cheap — exploit it. Each ring maps to 
 - **Domain — pure unit tests.** No mocks, no I/O (the ring forbids I/O, so its tests need none). Assert the invariants and rules directly.
 - **Service — use-case tests.** Drive the use case with in-memory fakes of the ports (the composition-root swap described in *Wiring*); assert orchestration and transaction boundaries, not the database.
 - **Repo — integration tests.** Run against a real database / external sandbox; assert the mapper round-trips and the queries behave.
-- **Controller — contract tests.** Assert status codes, validation rejection (one request for each invalid combination the endpoint contract lists), auth guards, and request/response schema (see *Endpoint contract* and *Status codes*).
+- **Controller — contract tests.** Assert status codes, validation rejection, auth guards, and request/response schema (see *Endpoint contract* and *Status codes*).
 
 ## Verifying a change
 
@@ -128,6 +128,17 @@ These govern the **controller** ring — the default API contract; prefer a more
 - `GET` retrieve · `POST` create · `PUT` update (full-resource replace) · `DELETE` remove.
 - No `PATCH` by default — `PUT` replaces the whole resource. Introduce `PATCH` only as a project-wide decision with documented merge semantics, never per-endpoint.
 - Flag method/intent mismatches — `GET` that mutates, `POST` for plain retrieval without a clear reason.
+- `PUT` accepts only fields that can change freely, with no business rule controlling the change. A create accepts every field the update can set.
+
+### Requests
+
+Make invalid input impossible to send.
+
+- Reject input that is invalid, contradictory or ambiguous. Never guess what the caller meant.
+- Reject unknown fields. Do not ignore them.
+- Use an enum for any field with a fixed set of values. Do not accept free text for it.
+- Shape the input so that conflicting fields cannot be sent together. Where that is not possible, reject the combination.
+- Give each optional field one documented default. Choose the safest, least surprising behaviour.
 
 ### Pagination
 
@@ -159,75 +170,6 @@ Success shapes for symmetry: a single resource is returned as the object itself 
 ### Endpoint contract
 
 Each endpoint defines its required permissions, request schema, response schema, validation rules, and error behaviour. Each request field defines its name, type, required/optional status, description, and validation constraints.
-
-## API design
-
-These rules decide what each endpoint accepts and what it means, so that callers find the API predictable and hard to misuse. They sit on top of the *RESTful conventions*, which fix paths, methods, and response shapes.
-
-Model familiar workflows on established APIs, and name the precedent in the spec. Consult the [Stripe API](https://docs.stripe.com/api) first for workflow design and naming conventions.
-
-### Naming
-
-- Use the product's own words for paths, fields and operation names. Where the product has no word, use the term that established tools use.
-- Name an input so its scope is clear: `allMine` or `allFiles`, not `all`.
-
-### Updates and actions
-
-- `PUT` accepts only fields that can change freely, with no business rule controlling the change. A create accepts every field the update can set.
-- Change a field that business rules control, such as a status, through its own action and keep it out of `PUT`. When no standard method fits an action, `POST` to a sub-path named after the verb: `POST /orders/{orderId}/cancel`.
-
-### Request design
-
-To prevent invalid or conflicting input from reaching the use case, design each request schema so that every accepted request has exactly one meaning. The use case should never have to choose between competing inputs or infer the caller's intent.
-
-Close the schema:
-
-- Validate the entire request against its schema in the controller before the use case runs.
-- Reject any body field or query parameter not defined in the schema. Example: a misspelt `dueDat` returns `400` rather than silently saving the task without a due date.
-- Accept unrecognised request headers.
-- Define a type and applicable constraints for every field and query parameter, such as a format, enum, range, or maximum length. Set a maximum size for every array.
-- Use named fields instead of free-form maps, and enums instead of unrestricted strings.
-- Define one documented meaning for the absence of each optional field. Reject `null` unless the schema documents a meaning distinct from absence.
-
-Remove conflicts through the request structure:
-
-- Model alternatives as a single field that accepts exactly one of a fixed set of shapes, distinguished by a `type` field. Each shape contains only the fields required by its type. Example: `"recipient": { "type": "user", "userId": "…" }` or `"recipient": { "type": "email", "email": "…" }`, instead of separate optional `userId` and `email` fields.
-- Group fields that are valid only together into a single object, and make the object optional as a whole. Example: `"dateRange": { "from": "…", "to": "…" }`, instead of separate optional `from` and `to` fields.
-- Replace potentially contradictory booleans with a single enum. Example: `"visibility": "private" | "team" | "public"`, instead of `isPrivate` and `isPublic`.
-- Do not accept values that the server derives from other inputs. Example: accept `items`, not both `items` and `total`.
-- When a `PUT` body includes a server-owned field, such as `id` or `createdAt`, accept it only if it matches the stored value. Return `400` if it differs.
-- Reject arrays that reference the same record more than once.
-
-Enforce rules that the schema cannot express:
-
-- Validate rules involving relationships between field values, such as `startDate` preceding `endDate`, in the domain. Return `400` for violations, and document each rule in the endpoint contract.
-- Validate rules that depend on stored data, such as whether a record exists or a state transition is allowed, in the domain. Return `404` or `409`, as appropriate.
-- List in the endpoint contract the invalid input combinations that each endpoint rejects.
-
-Evolve request schemas without breaking existing callers:
-
-- Start with the strictest bounds that the requirements allow. Relaxing a bound later preserves compatibility with existing callers; tightening it breaks compatibility.
-- Introduce new fields as optional, with defaults that preserve existing behaviour.
-- Deploy the backend that accepts a new field before any client begins sending it.
-
-Notes:
-
-- These rules apply only to requests. Clients must ignore unrecognised fields in responses.
-- Rejecting an unknown field alerts the caller to a typing mistake or version mismatch. Silently dropping the field hides both problems and prevents future use of that field name.
-- Basis: Zalando [rule 109](https://opensource.zalando.com/restful-api-guidelines/#109) and [rule 107](https://opensource.zalando.com/restful-api-guidelines/#107); [Azure REST API guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md); Google [AIP-146](https://google.aip.dev/146), [AIP-180](https://google.aip.dev/180) and [AIP-203](https://google.aip.dev/203); [RFC 9413](https://www.rfc-editor.org/rfc/rfc9413.html); Alexis King, [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/); Yaron Minsky, [Effective ML Revisited](https://blog.janestreet.com/effective-ml-revisited/).
-
-### Permissions
-
-- Grant a person the same access through the API as the product gives them. Document the permission the product intends, even where an existing backend does not check it.
-- Where one option of an operation needs a higher permission, check it in the same operation and state both permissions.
-
-### Endpoints derived from screens or an existing backend
-
-Apply these when you design endpoints from screens, mockups, or an existing backend.
-
-- List the data each screen shows and each change it makes, then map each one to an operation a caller would guess, even when that costs more endpoints.
-- Enforce every rule the UI enforces in the domain as well. Take each validation rule from the screen that performs the same action.
-- When an endpoint replaces an existing backend, keep that backend's outcomes. Reshape any input that accepts invalid combinations (see *Request design*).
 
 ## Cross-cutting concerns
 
