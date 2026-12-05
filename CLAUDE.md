@@ -69,6 +69,7 @@ Readable code is a review priority. A reviewer should understand intent from nam
 
 ### Comments
 
+- These rules apply to every file that supports comments, including config, workflow, migration and infrastructure files.
 - Comments explain **why** the code is the way it is, never what it does. Default to no comments. Make the code self-explanatory through clear names, structure and types.
 - Write a comment only when the code itself cannot express the necessary context. Valid reasons include:
   - An external constraint or requirement.
