@@ -69,29 +69,27 @@ Readable code is a review priority. A reviewer should understand intent from nam
 
 ### Comments
 
-Comments carry context that the code cannot express. These rules apply to every file that supports comments, including config, workflow, migration and infrastructure files.
-
-- Default to no comment. Make the code clear through names, structure and types.
-- Write a comment only when the code cannot express the context. Valid reasons:
+- Comments explain **why** the code is the way it is, never what it does. Default to no comments. Make the code self-explanatory through clear names, structure and types.
+- Write a comment only when the code itself cannot express the necessary context. Valid reasons include:
   - An external constraint or requirement.
   - A platform or dependency quirk.
-  - The reason behind a non-obvious business rule.
+  - The rationale behind a non-obvious business rule.
   - A necessary but non-obvious tradeoff or invariant.
-- If a comment would explain unclear code, improve the code instead.
+- If a comment is needed to explain unclear code, improve the code instead.
 - Do not write comments that:
   - Restate what the code does.
   - Narrate implementation steps.
-  - Make up for unclear names or structure.
-  - Record change history, such as "added X" or "previously Y".
-  - Describe a temporary state without saying why it exists.
-  - Address reviewers or refer to review discussions.
+  - Compensate for unclear names or structure.
+  - Document change history, such as "added X" or "previously Y".
+  - Describe a temporary state without explaining why it exists.
+  - Address reviewers, such as "fixed X here", or reference review discussions. Put reviewer notes in the commit message instead.
+  - Include ticket codes.
   - Label sections or repeat headings.
-- Keep change history in commit messages. Keep review discussion in the PR.
-- Write a TODO only for specific, actionable work that remains. Do not write vague reminders or speculative improvements. Each TODO needs a tracked follow-up (see *Definition of Done*).
-- Every comment other than a TODO must pass both tests. If either answer is no, delete the comment.
-  1. Would removing it lose important information that the code cannot show?
-  2. Would it still be needed if the file had been written this way from the start?
-- If you are unsure, leave the comment out.
+- Write a TODO only for specific, actionable work that remains to be done. Avoid vague reminders or speculative improvements.
+- Every comment other than a TODO must pass both of the following tests. If the answer to either question is no, delete the comment.
+  1. Would removing the comment result in the loss of important information that the code itself cannot convey?
+  2. Would the comment still be necessary if the file had been written this way from the start?
+- When in doubt, leave the comment out.
 
 ## Documentation style
 
