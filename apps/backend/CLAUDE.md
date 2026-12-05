@@ -102,7 +102,7 @@ State what you observed (which paths you exercised, what you saw), not just that
 
 ## RESTful conventions
 
-These govern the **controller** ring — the default API contract; prefer a more specific project rule where one exists. For anything this section does not cover, follow Microsoft's [Web API design best practices](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design). Where the two differ, this section wins.
+These govern the **controller** ring — the default API contract; prefer a more specific project rule where one exists.
 
 ### Resource naming
 
@@ -112,12 +112,10 @@ These govern the **controller** ring — the default API contract; prefer a more
 
 ```text
 /users
-/users/{userId}/orders     list and create a user's orders
-/orders/{orderId}          read, update and delete one order
+/users/{userId}/orders
 /payment-methods
 ```
 
-- Give each parameter and field one kind of value. `memberId` never means a user ID in one case and an invitation ID in another.
 - Offer one way to do each thing. Serve a scope or a subset of a collection with filters and sorting on its one list endpoint. Example: `GET /files?projectId=…&starred=true&sortBy=starredAt&sortOrder=desc`.
 - Name an input so its scope is clear: `allMine` or `allFiles`, not `all`.
 - Use the product's own words for paths, fields and operation names. Where the product has no word, use the term that established tools use.
@@ -128,7 +126,6 @@ These govern the **controller** ring — the default API contract; prefer a more
 - `/internal/v1` for internal APIs, `/external/v1` for external APIs.
 - Default to internal when visibility is unclear.
 - Do not expose an endpoint externally until its consumers, permissions, and contract are clear.
-- An internal route accepts only the first-party session credential. It returns `403` to an external credential such as an API key.
 - One unauthenticated, unversioned **`/health`** route answers liveness (no dependency fan-out, no auth guard) — deploy pipelines and uptime checks hit it. Anything deeper (a DB check) is a separate, authenticated route added only when needed.
 
 ### Methods
