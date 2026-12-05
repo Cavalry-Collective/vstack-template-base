@@ -104,7 +104,7 @@ State what you observed (which paths you exercised, what you saw), not just that
 
 These govern the **controller** ring — the default API contract; prefer a more specific project rule where one exists.
 
-Model a familiar workflow the way a well-known API models it, and name the precedent in the spec. Check the [Stripe API](https://docs.stripe.com/api) first.
+Model familiar workflows on established APIs, and name the precedent in the spec. Consult the [Stripe API](https://docs.stripe.com/api) first for workflow design and naming conventions. Follow *Request design* when shaping request bodies, even where Stripe differs.
 
 ### Resource naming
 
@@ -140,38 +140,42 @@ Model a familiar workflow the way a well-known API models it, and name the prece
 
 ### Request design
 
-Design each request schema so that it accepts only valid, unambiguous input. A request that passes the schema needs no further shape checks in the use case. The controller validates the schema at the edge and returns `400` with `error.details` for anything it rejects.
+To prevent invalid or conflicting input from reaching the use case, design each request schema so that every accepted request has exactly one meaning. The use case should never have to choose between competing inputs or infer the caller's intent.
 
-Shape:
+Close the schema:
 
-- Model mutually exclusive inputs as alternatives: exactly one of a fixed set of closed shapes. A description that says "send A or B" is not enough.
-- Model fields that depend on a kind as one shape per kind, selected by a discriminator field. A field that one kind needs does not appear on another.
-- Choose the least generic shape that works: named fields over a free-form map, and an enum over a free string.
-- Use one enum for a state instead of booleans that can contradict each other.
-- Group fields that only mean something together into one object, and require the object as a whole.
-- Take one list whose items are each one kind, in place of a parallel list per kind: `recipients: [{ "userId": "…" }, { "email": "…" }]`.
+- Validate the entire request against its schema in the controller before the use case runs.
+- Reject any body field or query parameter not defined in the schema. Example: a misspelt `dueDat` returns `400` rather than silently saving the task without a due date.
+- Accept unrecognised request headers.
+- Define a type and applicable constraints for every field and query parameter, such as a format, enum, range, or maximum length. Set a maximum size for every array.
+- Use named fields instead of free-form maps, and enums instead of unrestricted strings.
+- Define one documented meaning for the absence of each optional field. Reject `null` unless the schema documents a meaning distinct from absence.
 
-Bounds:
+Remove conflicts through the request structure:
 
-- Reject unknown fields in every request body.
-- Give every field and query parameter a type and its bounds: a format, an enum, a range or a length.
-- Require at least one item and unique items in every request array. Set a maximum only where the system has a real limit.
-- Reject query parameters that cannot apply together.
-- State whether a batch is all-or-nothing. Reject a batch that names the same item twice.
+- Model alternatives as a single field that accepts exactly one of a fixed set of shapes, distinguished by a `type` field. Each shape contains only the fields required by its type. Example: `"recipient": { "type": "user", "userId": "…" }` or `"recipient": { "type": "email", "email": "…" }`, instead of separate optional `userId` and `email` fields.
+- Group fields that are valid only together into a single object, and make the object optional as a whole. Example: `"dateRange": { "from": "…", "to": "…" }`, instead of separate optional `from` and `to` fields.
+- Replace potentially contradictory booleans with a single enum. Example: `"visibility": "private" | "team" | "public"`, instead of `isPrivate` and `isPublic`.
+- Do not accept values that the server derives from other inputs. Example: accept `items`, not both `items` and `total`.
+- When a `PUT` body includes a server-owned field, such as `id` or `createdAt`, accept it only if it matches the stored value. Return `400` if it differs.
+- Reject arrays that reference the same record more than once.
 
-Defaults:
+Enforce rules that the schema cannot express:
 
-- Require an input when any default could stop working as the caller's situation changes. Example: a default of "the user's only organisation" breaks the day they join a second.
-- Set each default to what the product does today. Check the code before you set one.
-- Accept an input that repeats what the server already knows when it matches. Return an error only when it contradicts.
+- Validate rules involving relationships between field values, such as `startDate` preceding `endDate`, in the domain. Return `400` for violations, and document each rule in the endpoint contract.
+- Validate rules that depend on stored data, such as whether a record exists or a state transition is allowed, in the domain. Return `404` or `409`, as appropriate.
 
-Keep rules that need stored data in the domain, such as whether a record exists or a transition is allowed. They return `404` or `409`, not `400`.
+Evolve request schemas without breaking existing callers:
 
-Basis for these rules:
+- Start with the strictest bounds that the requirements allow. Relaxing a bound later preserves compatibility with existing callers; tightening it breaks compatibility.
+- Introduce new fields as optional, with defaults that preserve existing behaviour.
+- Deploy the backend that accepts a new field before any client begins sending it.
 
-- "Make illegal states unrepresentable" (Yaron Minsky), applied to the HTTP boundary in Mark Seemann's [Domain modelling with REST](https://blog.ploeh.dk/2016/12/07/domain-modelling-with-rest/).
-- Google [AIP-146](https://google.aip.dev/146): prefer a oneof, and the least generic option, over generic or polymorphic fields.
-- [RFC 9413](https://www.rfc-editor.org/rfc/rfc9413.html): tolerating unexpected input lets defects spread, so reject it.
+Notes:
+
+- These rules apply only to requests. Clients must ignore unrecognised fields in responses.
+- Rejecting an unknown field alerts the caller to a typing mistake or version mismatch. Silently dropping the field hides both problems and prevents future use of that field name.
+- Basis: Zalando [rule 109](https://opensource.zalando.com/restful-api-guidelines/#109) and [rule 107](https://opensource.zalando.com/restful-api-guidelines/#107); [Azure REST API guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md); Google [AIP-146](https://google.aip.dev/146), [AIP-180](https://google.aip.dev/180) and [AIP-203](https://google.aip.dev/203); [RFC 9413](https://www.rfc-editor.org/rfc/rfc9413.html); Alexis King, [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/); Yaron Minsky, [Effective ML Revisited](https://blog.janestreet.com/effective-ml-revisited/).
 
 ### Pagination
 
