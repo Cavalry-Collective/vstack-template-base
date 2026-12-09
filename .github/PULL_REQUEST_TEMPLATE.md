@@ -9,6 +9,9 @@
 ### 2. <Flow name>
 <video>
 
+## Architecture
+<For a database schema change: a Mermaid ER diagram of each new or changed table.>
+
 ## Tests
 - <Each flow test extended or added, and why a new flow was needed.>
 
