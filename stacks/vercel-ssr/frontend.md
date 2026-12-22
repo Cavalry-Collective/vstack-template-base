@@ -38,7 +38,7 @@ Authenticated routes are dynamic because they read the session cookie. Use stati
 - Use the shared empty component.
 - Use `not-found.tsx` and `notFound()` for missing resources.
 - Use `useActionState` pending state on the control that triggered a mutation.
-- Surface the result envelope's correlation ID in error UI.
+- Surface the result envelope's request ID in error UI.
 
 Unauthenticated queries and actions redirect to login while preserving the intended route. Authorisation failures render the forbidden state. Sign-out clears client providers.
 

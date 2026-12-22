@@ -33,7 +33,7 @@ Everything exposed through `VITE_*` is public. Parse frontend configuration once
 - Generate types from the backend OpenAPI document.
 - Call relative `/api` paths through one fetch wrapper.
 - Read Django's `csrftoken` cookie and send `X-CSRFToken` on mutations.
-- Parse responses and map failures to `ApiError { code, status, message, correlationId }`.
+- Parse responses and map failures to `ApiError { code, status, message, requestId }`.
 - Proxy `/api` to Django's `/internal/v1` in Vite development and the deployed serving layer.
 - Configure a catch-all to `index.html` in the deployed serving layer.
 - Configure security headers there, with CSP report-only before enforcement.

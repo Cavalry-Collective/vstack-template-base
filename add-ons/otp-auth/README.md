@@ -30,7 +30,7 @@ In both models, the app owns rate limits, idempotency, test behaviour, account c
 - Rate-limit sends by destination and verification by destination and challenge. Return `429` with a retry hint.
 - Use uniform errors where a difference would disclose whether an account exists.
 - Classify delivery failures as transient or permanent. Do not report provider acceptance as successful delivery.
-- Log purpose, masked destination, mode, provider status, and correlation ID. Never log the code or full destination.
+- Log purpose, masked destination, mode, provider status, and request ID. Never log the code or full destination.
 
 ### Account recovery
 

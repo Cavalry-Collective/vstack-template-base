@@ -35,7 +35,7 @@ Bind the backend onion to Fastify 5, plain JavaScript ESM, and one Vercel server
 |---|---|
 | Configuration | `env.js`; parse once and pass values inward |
 | Database | `db.js`; create one `pg.Pool` and expose `withTransaction` |
-| Request context | `request-context.js`; seed and return the correlation ID |
+| Request context | `request-context.js`; seed and return the request ID |
 | Errors | one `setErrorHandler` producing the base error envelope |
 | Authentication | cookie-session `preHandler` hooks |
 | Security headers | `@fastify/helmet` at bootstrap |

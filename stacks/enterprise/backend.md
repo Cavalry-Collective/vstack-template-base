@@ -41,13 +41,13 @@ The domain ring imports neither Nest nor Prisma. Construct domain entities in se
 | Authentication | guards |
 | Validation | Zod pipe |
 | Request context | `nestjs-cls` over AsyncLocalStorage |
-| Logging | one interceptor or pino path using the correlation ID |
+| Logging | one interceptor or pino path using the request ID |
 | Errors | one global exception filter |
 | Audit | one injected `AuditService` |
 | Configuration | `@nestjs/config` with one Zod boot schema |
 
 - Scope guards and interceptors at the controller, handler, or module.
-- Register only the error filter and correlation/logging path globally.
+- Register only the error filter and the request ID and logging path globally.
 - Seed ALS at the edge, then pass context inward as a plain value.
 - Read `process.env` only in the configuration module.
 
@@ -76,7 +76,7 @@ Enforce these import rules:
 ## Bootstrap and routing
 
 - Create Nest with `@nestjs/platform-fastify`.
-- Register Zod validation, cookies, errors, and correlation/logging once.
+- Register Zod validation, cookies, errors, and the request ID and logging path once.
 - Treat `internal` and `external` as path segments.
 - Use Nest URI versioning only for the `v1` segment.
 - Default routes to `/internal/v1`; expose `/external/v1` only for third parties.

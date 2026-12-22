@@ -27,7 +27,7 @@ Bind the frontend to server-first Next.js App Router. Use JavaScript or TypeScri
 - Keep network access in services.
 - Fetch normal screen data through `services/server/`.
 - Call Nest's `/internal/v1` API rather than importing Prisma or reaching the database.
-- Forward authentication and correlation headers across the Next-to-Nest hop.
+- Forward authentication and request ID headers across the Next-to-Nest hop.
 - Validate responses with the shared Zod schema.
 - Put shareable state in the URL.
 - Keep normal server data in the Server Component render.
@@ -38,7 +38,7 @@ Bind the frontend to server-first Next.js App Router. Use JavaScript or TypeScri
 ## App Router states
 
 - Use `loading.*` and `<Suspense>` for loading.
-- Use client `error.*` boundaries with the shared error component and correlation ID.
+- Use client `error.*` boundaries with the shared error component and request ID.
 - Add `global-error.*` for root-layout failures.
 - Use the shared empty state.
 - Use `not-found.*` and `notFound()` for missing resources.
@@ -65,7 +65,7 @@ Bind the frontend to server-first Next.js App Router. Use JavaScript or TypeScri
 ## Testing
 
 - Test server services and actions with the Nest API mocked at the network boundary.
-- Assert authentication and correlation forwarding.
+- Assert authentication and request ID forwarding.
 - Assert mutation revalidation.
 - Test loading, error, empty, missing, and global-error boundaries.
 - Test parameterised path helpers.

@@ -68,7 +68,7 @@ Keep reset and forced reseed behind manual workflow inputs.
 ## Observability and domain setup
 
 - Send SCF logs to CLS with explicit retention.
-- Keep structured correlation, error, integration, and webhook fields queryable.
+- Keep structured request ID, error, integration, and webhook fields queryable.
 - Use COS versioning and replication for media recovery.
 - Account for ICP filing lead time for mainland domains.
 - Remove Tencent's temporary download header through EdgeOne only until the ICP filing is active.

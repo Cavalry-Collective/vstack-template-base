@@ -41,13 +41,13 @@ Everything exposed through `VITE_*` is public. Never put a secret in the fronten
 - Select production and staging API origins with host-conditioned literal rules.
 - Let random PR hosts use the staging API unless a cross-app PR is explicitly tested against its own preview pair.
 - Mirror the `/api` mapping in Vite's local proxy.
-- Parse API responses with Zod and map failures to `ApiError { code, status, message, correlationId }`.
+- Parse API responses with Zod and map failures to `ApiError { code, status, message, requestId }`.
 - Keep all network access in `services/`.
 
 ## UI bindings
 
 - Map loading to router pending state and shared skeletons.
-- Map route failures to `errorElement` and surface the correlation ID.
+- Map route failures to `errorElement` and surface the request ID.
 - Use the shared empty and not-found components.
 - Declare semantic tokens through Tailwind 4 `@theme`.
 - Wrap the UI foundation chosen in the base's *UI component approach* as atoms.

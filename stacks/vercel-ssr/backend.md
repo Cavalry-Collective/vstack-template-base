@@ -33,7 +33,7 @@ UI code may import only a module's `controller/` files.
 - Put mutations in `controller/actions.ts` with `'use server'`. Parse, authorise, invoke one use case, and return the result envelope.
 - Treat every Server Action as a publicly invokable endpoint. Never rely on the rendering UI for authorisation.
 - Use route handlers only for `/health`, webhooks, real external consumers, queue consumers, and streamed responses such as long inference.
-- Return `{ ok: true, data }` or `{ ok: false, error: { code, message, correlationId } }` from actions.
+- Return `{ ok: true, data }` or `{ ok: false, error: { code, message, requestId } }` from actions.
 - Keep the base pagination envelope on list queries.
 
 ## Aspects
@@ -42,7 +42,7 @@ UI code may import only a module's `controller/` files.
 |---|---|
 | Configuration | Zod-parsed `env.ts`; pass values inward |
 | Database | one `pg.Pool` and `withTransaction` in `db.ts` |
-| Request context | per-render and per-action correlation ID in `request-context.ts` |
+| Request context | per-render and per-action request ID in `request-context.ts` |
 | Errors | one wrapper for queries, actions, and route handlers |
 | Authentication | session helpers in `auth.ts`; every query and action checks them |
 

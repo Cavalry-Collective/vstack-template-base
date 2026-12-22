@@ -38,7 +38,7 @@ The deployment platform must provide:
 4. `version.json` with `no-store`.
 
 - Mirror the `/api` proxy in Vite development.
-- Parse responses with Zod and map failures to `ApiError { code, status, message, correlationId }`.
+- Parse responses with Zod and map failures to `ApiError { code, status, message, requestId }`.
 - Keep all network access in `services/`.
 
 ## UI, version, and testing
