@@ -1,0 +1,95 @@
+# Spectral rules for openapi.yaml. Each custom rule enforces a convention from the api-docs add-on.
+# Run: npx -y @stoplight/spectral-cli@6.17.0 lint openapi.yaml --fail-severity error
+extends: ["spectral:oas"]
+
+rules:
+  operation-operationId: error
+  operation-tags: error
+  operation-tag-defined: error
+  operation-description: error
+
+  operation-summary:
+    description: Every operation has a summary.
+    severity: error
+    given: "$.paths[*][get,put,post,delete]"
+    then:
+      field: summary
+      function: truthy
+
+  operation-required-permission:
+    description: "Every operation description has a `Required permission:` line."
+    message: "Operation description must contain a 'Required permission:' line."
+    severity: error
+    given: "$.paths[*][get,put,post,delete]"
+    then:
+      field: description
+      function: pattern
+      functionOptions:
+        match: "Required permission: "
+
+  role-gated-operation-declares-403:
+    description: "An operation that needs more than Viewer declares a 403 response."
+    message: "Role-gated operation must declare a 403 response."
+    severity: error
+    given: "$.paths[*][?(@property.match(/^(get|put|post|delete)$/) && @.description && !@.description.match(/Required permission: Viewer\\./))].responses"
+    then:
+      field: "403"
+      function: truthy
+
+  error-responses-use-shared-components:
+    description: "4xx and 5xx responses reference a shared response, so each has one wording."
+    message: "Error response {{property}} must be a $ref to #/components/responses."
+    severity: error
+    resolved: false
+    given: "$.paths[*][get,put,post,delete].responses[?(@property.match(/^[45]/))]"
+    then:
+      - field: "$ref"
+        function: truthy
+      - field: "$ref"
+        function: pattern
+        functionOptions:
+          match: "^#/components/responses/"
+
+  shared-parameters-use-components:
+    description: "`cursor`, `recordsPerPage` and path IDs reference shared parameters, so each has one wording."
+    message: "Parameter '{{value}}' must be a $ref to #/components/parameters."
+    severity: error
+    resolved: false
+    given:
+      - "$.paths[*][get,put,post,delete].parameters[?(@.name == 'cursor' || @.name == 'recordsPerPage')]"
+      - "$.paths[*][get,put,post,delete].parameters[?(@.in == 'path')]"
+    then:
+      field: name
+      function: falsy
+
+  rate-limit-response:
+    description: "Every operation declares 429."
+    severity: error
+    given: "$.paths[*][get,put,post,delete].responses"
+    then:
+      field: "429"
+      function: truthy
+
+  no-patch:
+    description: "Updates use PUT. The backend contract has no PATCH."
+    severity: error
+    given: "$.paths[*]"
+    then:
+      field: patch
+      function: falsy
+
+  internal-operation-hidden:
+    description: "An operation marked x-internal is also hidden from Fern."
+    severity: error
+    given: "$.paths[*][?(@property.match(/^(get|put|post|delete)$/) && @['x-internal'] === true)]"
+    then:
+      field: x-fern-ignore
+      function: truthy
+
+  webhooks-fern-ignore:
+    description: "Entries under `webhooks:` carry `x-fern-ignore: true`. Events are documented on the Webhooks page."
+    severity: error
+    given: "$.webhooks[*].post"
+    then:
+      field: x-fern-ignore
+      function: truthy

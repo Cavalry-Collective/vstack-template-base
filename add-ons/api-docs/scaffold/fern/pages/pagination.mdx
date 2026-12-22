@@ -1,0 +1,40 @@
+---
+title: Pagination
+description: How to page through list endpoints with cursors.
+---
+
+List endpoints return results one page at a time.
+
+## Parameters
+
+| Parameter | Meaning |
+|---|---|
+| `recordsPerPage` | How many records to return. Default `100`, maximum `1000`. |
+| `cursor` | The `nextCursor` value from the previous page. Omit it to get the first page. |
+
+## Response
+
+{/* schema: ProjectPage */}
+```json
+{
+  "data": [],
+  "recordsPerPage": 100,
+  "nextCursor": "eyJpZCI6IjNmMWM5YTUyIn0"
+}
+```
+
+- `data` is always an array. An empty page is `[]`.
+- `nextCursor` is `null` on the last page.
+
+## Get every page
+
+```bash
+cursor=""
+while :; do
+  page=$(curl -s "https://api.example.com/external/v1/projects?cursor=$cursor" \
+    -H "Authorization: Bearer $PRODUCT_API_KEY")
+  echo "$page" | jq '.data[]'
+  cursor=$(echo "$page" | jq -r '.nextCursor // empty')
+  [ -z "$cursor" ] && break
+done
+```

@@ -1,0 +1,56 @@
+name: Publish docs
+
+# The only way to update the live docs. Publishes one reviewed commit on main.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The commit SHA on main to publish.
+        required: true
+
+concurrency:
+  group: publish-docs
+  cancel-in-progress: false
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  contract:
+    uses: ./.github/workflows/contract-test.yml
+    secrets: inherit
+
+  publish:
+    name: Publish the live docs
+    needs: [check, contract]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Check that the commit is on main
+        run: |
+          git fetch origin main
+          SHA=$(git rev-parse HEAD)
+          if ! git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "::error::${{ inputs.ref }} ($SHA) is not on main. Only commits on main can be published."
+            exit 1
+          fi
+          echo "- Commit: \`$SHA\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Check that the public docs have no draft content
+        run: |
+          npm install --no-save --no-package-lock js-yaml@4.1.0
+          node scripts/check-no-drafts.mjs
+
+      - name: Publish the Fern docs
+        working-directory: fern
+        env:
+          FERN_TOKEN: ${{ secrets.FERN_TOKEN }}
+        run: npx -y fern-api@5.159.3 generate --docs --force

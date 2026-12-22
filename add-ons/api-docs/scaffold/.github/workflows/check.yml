@@ -1,0 +1,50 @@
+name: Check
+
+on:
+  pull_request:
+  workflow_call:
+
+jobs:
+  check:
+    name: Lint the definition and validate the docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Lint openapi.yaml with Redocly
+        run: npx -y @redocly/cli@1.34.3 lint openapi.yaml
+
+      - name: Lint openapi.yaml with Spectral
+        run: npx -y @stoplight/spectral-cli@6.17.0 lint openapi.yaml --fail-severity error
+
+      - name: Validate the Fern docs
+        working-directory: fern
+        run: npx -y fern-api@5.159.3 check
+
+      - name: Install check dependencies
+        run: npm install --no-save --no-package-lock js-yaml@4.1.0 ajv@8.17.1 ajv-formats@3.0.1
+
+      - name: Check that the sidebar and links match openapi.yaml
+        run: node scripts/check-docs-sync.mjs
+
+      - name: Check guide-page examples against their schemas
+        run: node scripts/check-guide-examples.mjs
+
+      # Set the repository variable API_LAUNCHED to true on launch day. Before launch, breaking changes need owner approval instead.
+      - name: Write the default branch's definition
+        if: vars.API_LAUNCHED == 'true'
+        run: git show origin/${{ github.event.repository.default_branch }}:openapi.yaml > "$RUNNER_TEMP/base.yaml"
+
+      - name: Block breaking changes
+        if: vars.API_LAUNCHED == 'true'
+        uses: oasdiff/oasdiff-action/breaking@v0.2.4
+        with:
+          base: ${{ runner.temp }}/base.yaml
+          revision: openapi.yaml
+          fail-on: ERR

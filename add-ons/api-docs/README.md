@@ -6,6 +6,8 @@ It does not cover the API design itself. Paths, methods, requests, responses, pa
 
 The default tooling is a hand-written OpenAPI 3.1 file, rendered by [Fern](https://buildwithfern.com) and linted by Redocly and Spectral.
 
+Start a new docs repository from the [skeleton](scaffold/README.md). It already passes every gate in *Verify*.
+
 ## Prerequisites
 
 The product provides a stable authentication mechanism for external callers, such as workspace API keys.

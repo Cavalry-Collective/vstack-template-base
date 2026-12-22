@@ -1,0 +1,28 @@
+---
+title: Authentication
+description: How to create, use, and revoke a <Product> API key.
+---
+
+Every request needs an API key.
+
+## Create a key
+
+1. In <Product>, open **Settings** and select **API keys**.
+2. Select **Create key**, and copy the key. It is shown only once.
+
+## Use the key
+
+Send the key in the `Authorization` header:
+
+```bash
+curl https://api.example.com/external/v1/projects \
+  -H "Authorization: Bearer $PRODUCT_API_KEY"
+```
+
+## What a key can access
+
+A key belongs to one workspace. It has the same access as the person who created it, and it cannot reach another workspace.
+
+## Revoke a key
+
+Open **Settings** > **API keys** and select **Revoke**. Requests with a revoked key return `401`.

@@ -1,0 +1,49 @@
+instances:
+  - url: example.docs.buildwithfern.com
+    custom-domain: docs.example.com
+
+title: <Product> API
+
+navigation:
+  - section: Getting started
+    contents:
+      - page: Introduction
+        path: ./pages/introduction.mdx
+        slug: introduction
+      - page: Authentication
+        path: ./pages/authentication.mdx
+        slug: authentication
+      - page: Versioning
+        path: ./pages/versioning.mdx
+        slug: versioning
+      - page: Pagination
+        path: ./pages/pagination.mdx
+        slug: pagination
+      - page: Errors
+        path: ./pages/errors.mdx
+        slug: errors
+      - page: Rate limits
+        path: ./pages/rate-limits.mdx
+        slug: rate-limits
+      - page: Webhooks
+        path: ./pages/webhooks.mdx
+        slug: webhooks
+      - page: Changelog
+        path: ./pages/changelog.mdx
+        slug: changelog
+  - api: API Reference
+    slug: api-reference
+    summary: ./pages/overview-api.mdx
+    paginated: true
+    display-errors: true
+    layout:
+      # Order sections by the user's workflow. Inside a section: List, Create, Get, Update, Delete, then other actions.
+      - projects:
+          summary: ./pages/overview-projects.mdx
+          contents:
+            - section: Projects
+              skip-slug: true
+              contents:
+                - endpoint: GET /projects
+                - endpoint: GET /projects/{projectId}
+                - endpoint: PUT /projects/{projectId}
