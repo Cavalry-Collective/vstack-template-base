@@ -1,0 +1,47 @@
+name: Preview docs
+
+# Publishes every merge to the default branch to one stable Fern preview URL.
+# The live docs publish only through the "Publish docs" workflow.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: preview-docs
+  cancel-in-progress: false
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  preview:
+    name: Publish the Fern preview
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Publish the Fern preview
+        working-directory: fern
+        env:
+          FERN_TOKEN: ${{ secrets.FERN_TOKEN }}
+        run: |
+          set -o pipefail
+          npx -y fern-api@5.159.3 generate --docs --preview --id staging --force 2>&1 | tee "$RUNNER_TEMP/fern.log"
+          URL=$(grep -oE 'Published docs to https://[^ ]+' "$RUNNER_TEMP/fern.log" | tail -n1 | sed 's/^Published docs to //')
+          if [ -z "$URL" ]; then
+            echo "::error::Fern did not print a preview URL"
+            exit 1
+          fi
+          {
+            echo "## Docs preview"
+            echo ""
+            echo "- Preview URL: $URL"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo ""
+            echo "To release this commit, run the \"Publish docs\" workflow with ref \`$GITHUB_SHA\`."
+          } >> "$GITHUB_STEP_SUMMARY"

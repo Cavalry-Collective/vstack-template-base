@@ -1,0 +1,51 @@
+---
+title: Introduction
+description: What the <Product> API does, its base URL, and your first request.
+---
+
+The <Product> API lets you read and manage <product> data from your own code.
+
+## Base URL
+
+```text
+https://api.example.com/external/v1
+```
+
+Every request uses HTTPS and returns JSON.
+
+## Before you start
+
+1. Create an API key. See [Authentication](/authentication).
+2. Save it in an environment variable named `PRODUCT_API_KEY`.
+
+## Make your first request
+
+```bash
+curl https://api.example.com/external/v1/projects \
+  -H "Authorization: Bearer $PRODUCT_API_KEY"
+```
+
+The response lists the projects your key can see:
+
+{/* schema: ProjectPage */}
+```json
+{
+  "data": [
+    {
+      "id": "3f1c9a52-6b0e-4d1a-9c8e-2a7f5d4b1e90",
+      "name": "Bracket redesign",
+      "createdAt": "2026-11-02T09:15:00Z"
+    }
+  ],
+  "recordsPerPage": 100,
+  "nextCursor": null
+}
+```
+
+## Examples in these docs
+
+The examples use one consistent set of sample data. Replace the IDs with ones from your own workspace.
+
+## OpenAPI file
+
+Download the [OpenAPI definition](https://docs.example.com/openapi.yaml) to generate a client or import the API into your tools.

@@ -1,0 +1,62 @@
+---
+title: Webhooks
+description: Events <Product> sends to your endpoint, how to verify them, and how delivery works.
+---
+
+A webhook sends an HTTP `POST` to your endpoint when something changes in <Product>.
+
+## Events
+
+| Event | Sent when |
+|---|---|
+| `project.updated` | A project's fields change. |
+
+## Envelope
+
+{/* schema: ProjectUpdatedEvent */}
+```json
+{
+  "id": "evt_5b81c3d2",
+  "type": "project.updated",
+  "createdAt": "2026-11-02T09:15:00Z",
+  "data": {
+    "id": "3f1c9a52-6b0e-4d1a-9c8e-2a7f5d4b1e90",
+    "name": "Bracket redesign v2",
+    "createdAt": "2026-11-02T09:15:00Z"
+  }
+}
+```
+
+## Verify the signature
+
+Each request carries a `<Product>-Signature` header: `t=<timestamp>,v1=<signature>`.
+
+1. Read the raw request body. Do not parse and re-serialise it first.
+2. Compute an HMAC-SHA256 of `<timestamp>.<raw body>` with your endpoint's signing secret.
+3. Compare it with `v1` in constant time.
+4. Reject the request if the timestamp is more than 5 minutes old.
+
+```javascript
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export function verify(rawBody, header, secret) {
+  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=")));
+  const expected = createHmac("sha256", secret).update(`${parts.t}.${rawBody}`).digest("hex");
+  const fresh = Math.abs(Date.now() / 1000 - Number(parts.t)) < 300;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(parts.v1 ?? "");
+  return fresh && a.length === b.length && timingSafeEqual(a, b);
+}
+```
+
+## Rotate the signing secret
+
+Create a new secret in **Settings** > **Webhooks**. Both secrets stay valid for <n> hours, so you can deploy the new one first.
+
+## Delivery
+
+- Return any `2xx` status within <n> seconds.
+- A failed delivery is retried <n> times over <n> hours.
+- An event can arrive more than once. Deduplicate on `id`.
+- Events can arrive out of order. Use `createdAt` to order them.
+- To recover missed events, <describe the recovery path>.
