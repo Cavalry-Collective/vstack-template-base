@@ -56,7 +56,7 @@ Every add-on states its purpose, implementation rules, verification, stack bindi
 | [`multi-tenancy/`](multi-tenancy/README.md) | Isolate organisations within one deployment | tenant guard, scoped data access, storage, client context |
 | [`saas-billing/`](saas-billing/README.md) | Add plans, subscriptions, entitlements, seats, and usage | payment adapter, webhooks, jobs, test sink |
 | [`seo/`](seo/README.md) | Make public pages crawlable and indexable | server rendering, metadata, redirects, sitemap |
-| [`api-docs/`](api-docs/README.md) | Publish documentation for an API that outside developers call | API definition location, request ID and error envelope, docs CI, Fern token |
+| [`api-docs/`](api-docs/README.md) | Publish documentation for an API that outside developers call | API definition location, contract-test deployment, docs CI, Fern token |
 
 ## Add an add-on
 
