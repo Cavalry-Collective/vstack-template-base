@@ -1,29 +1,29 @@
 ---
 title: Versioning
-description: How the <Product> API changes, and how you hear about it.
+description: How the <Product> API evolves and how changes are communicated.
 ---
 
-The version is part of the base URL: `/external/v1`.
+The API version is included in the base URL: `/external/v1`.
 
-## Changes that do not need a new version
+## Non-breaking changes
 
-We add to `v1` without notice when the change cannot break a correct client:
+We introduce the following changes to `v1` without prior notice because they do not break correctly implemented clients:
 
-- a new endpoint;
-- a new optional request field or parameter;
-- a new field in a response;
-- a new value in a response enum.
+- New endpoints.
+- New optional request fields or parameters.
+- New response fields.
+- New response enum values.
 
-Ignore response fields you do not use, and handle enum values you do not recognise.
+Ignore response fields your client does not use and handle unrecognised enum values.
 
 ## Breaking changes
 
-We never remove or rename a path, parameter, field, enum value, or operation in `v1`. A breaking change ships in a new version.
+We never remove or rename paths, parameters, fields, enum values, or operations in `v1`. Breaking changes are introduced in a new API version.
 
 ## Deprecation
 
-A deprecated endpoint or field is marked in the reference and names its replacement.
+Deprecated endpoints and fields are marked in the API reference, along with their replacements.
 
-## Hearing about changes
+## Tracking changes
 
-Every change is listed in the [Changelog](/changelog).
+All changes are documented in the [Changelog](/changelog).

@@ -1,6 +1,6 @@
 ---
 title: Pagination
-description: How to page through list endpoints with cursors.
+description: How to paginate through list endpoints using cursors.
 ---
 
 List endpoints return results one page at a time.
@@ -9,8 +9,8 @@ List endpoints return results one page at a time.
 
 | Parameter | Meaning |
 |---|---|
-| `recordsPerPage` | How many records to return. Default `100`, maximum `1000`. |
-| `cursor` | The `nextCursor` value from the previous page. Omit it to get the first page. |
+| `recordsPerPage` | The number of records to return per page. Defaults to `100`, with a maximum of `1000`. |
+| `cursor` | The `nextCursor` value returned by the previous page. Omit this parameter to retrieve the first page. |
 
 ## Response
 
@@ -23,10 +23,10 @@ List endpoints return results one page at a time.
 }
 ```
 
-- `data` is always an array. An empty page is `[]`.
-- `nextCursor` is `null` on the last page.
+- `data` is always an array. An empty page returns `[]`.
+- `nextCursor` is `null` when you reach the last page.
 
-## Get every page
+## Retrieve every page
 
 ```bash
 cursor=""
