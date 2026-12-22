@@ -1,123 +1,123 @@
 # Add-on: Public API docs
 
-This add-on covers the documentation site for an API that outside developers call. It includes the API definition, guide pages, the endpoint reference, examples and Try it, change marking, review, and release.
+This add-on covers the documentation site for an API used by external developers. It includes the API definition, guide pages, endpoint reference, examples, Try it functionality, change marking, review, and release.
 
-It does not cover the API's own design. Paths, methods, requests, responses, pagination, errors, and status codes follow *RESTful conventions* in `apps/backend/CLAUDE.md`.
+It does not cover the API design itself. Paths, methods, requests, responses, pagination, errors, and status codes follow *RESTful conventions* in `apps/backend/CLAUDE.md`.
 
-The default tooling is a hand-written OpenAPI 3.1 file rendered by [Fern](https://buildwithfern.com), linted by Redocly and Spectral.
+The default tooling is a hand-written OpenAPI 3.1 file, rendered by [Fern](https://buildwithfern.com) and linted by Redocly and Spectral.
 
 ## Prerequisites
 
-The product has a stable credential for outside callers, such as workspace API keys.
+The product provides a stable authentication mechanism for external callers, such as workspace API keys.
 
 ## Common rules
 
-- Keep one hand-written `openapi.yaml` as the source of truth. Treat bundles, Swagger pages, and the rendered site as build outputs.
-- Keep the docs in their own repository or folder. Its `CLAUDE.md` links to this add-on and records only the commands and the project's decisions.
-- Document only what the product already does. Every endpoint, field, permission, ID format, number, and example comes from the code or an owner decision. When a fact is missing, leave it out and tell the owner.
-- Use the product's UI terms. Build a glossary of public names against internal names before the first endpoint.
-- Update the docs in the same piece of work as the API change, and release both together. Keeping the docs current is the implementing agent's job.
-- Pin every CLI version in commands and workflows.
+- Maintain a single hand-written `openapi.yaml` as the source of truth. Treat bundles, Swagger pages, and the rendered site as build outputs.
+- Keep the docs in a dedicated repository or folder. Its `CLAUDE.md` links to this add-on and records only the commands and project-specific decisions.
+- Document only existing product behaviour. Every endpoint, field, permission, ID format, numerical value, and example must come from the code or an owner decision. If a fact cannot be established, omit it and notify the owner.
+- Use the terminology from the product's UI. Create a glossary mapping public names to internal names before documenting the first endpoint.
+- Update the docs as part of the same change as the API implementation, and release both together. The implementing agent is responsible for keeping the docs up to date.
+- Pin all CLI versions in commands and workflows.
 
 ## Implementation areas
 
 ### Information architecture
 
-- Start with these guide pages: Introduction, Authentication, Versioning, Pagination, Errors, Rate limits, Webhooks, Changelog.
-- Add an MCP page only when the product runs an MCP server. Give one section per client, say how to authenticate, and add tool-approval and prompt-injection guidance. Say that Fern's docs-search MCP server is a separate server, or switch it off.
-- Order reference sections by the user's workflow, so a demo runs from top to bottom.
-- Order operations inside a group: List, Create, Get, Update, Delete, then other actions.
-- Merge a one-operation group into its neighbour. Split a group that needs scrolling by sub-resource.
-- Give each section an overview page that defines the resource and links to its operations.
-- Give every page a `description` in its frontmatter. Fern builds `llms.txt` from it.
-- List every operation explicitly under `navigation` in `fern/docs.yml`. Set `skip-slug: true` on sub-sections so page URLs stay stable.
-- Keep public and internal operations in one spec. Mark internal ones `x-internal: true` and `x-fern-ignore: true`. A Spectral rule requires both flags on every `/internal/` path.
-- Publish the bundled OpenAPI file, with internal operations removed, at a stable URL. Link it from the Introduction.
-- Style the docs site with the product's marketing-site fonts, colours, and logo.
+- Start with the following guide pages: Introduction, Authentication, Versioning, Pagination, Errors, Rate limits, Webhooks, and Changelog.
+- Add an MCP page only if the product runs an MCP server. Provide one section per client, explain how to authenticate, and include guidance on tool approval and prompt injection. Clarify that Fern's docs-search MCP server is a separate server, or disable it.
+- Order reference sections according to the user's workflow, so a demo can run from top to bottom.
+- Order operations within each group: List, Create, Get, Update, Delete, followed by other actions.
+- Merge single-operation groups into neighbouring groups. Split groups that require scrolling into sub-resource groups.
+- Provide an overview page for each section that defines the resource and links to its operations.
+- Include a `description` in every page's frontmatter. Fern uses it to build `llms.txt`.
+- List every operation explicitly under `navigation` in `fern/docs.yml`. Set `skip-slug: true` on subsections to keep page URLs stable.
+- Maintain public and internal operations in the same spec. Mark internal operations with `x-internal: true` and `x-fern-ignore: true`. Enforce both flags on every `/internal/` path using a Spectral rule.
+- Publish the bundled OpenAPI file, excluding internal operations, at a stable URL. Link to it from the Introduction.
+- Style the documentation site using the product's marketing website fonts, colours, and logo.
 
 ### Endpoint reference
 
-- Write a summary of a verb and a noun. Use one verb per action across the path, `operationId`, and summary.
-- Limit the operation description to what the request does or returns, its default sort order, request-wide rules, real caveats, and the permission lines. A real caveat is a fact that surprises callers, such as an ID that changes on each upload.
-- State allowed values, limits, and defaults in schema keywords. Use the parameter's description for meaning, units, conditions, and the error it causes.
-- For each update operation, say what happens to a field the caller omits.
+- Write each summary using a verb and a noun. Use a consistent verb for each action across the path, `operationId`, and summary.
+- Limit each operation description to what the request does or returns, the default sort order, request-wide rules, meaningful caveats, and permission lines. A meaningful caveat is a behaviour that callers might not expect, such as an ID that changes with each upload.
+- Define allowed values, limits, and defaults using schema keywords. Use parameter descriptions to explain meaning, units, applicable conditions, and resulting errors.
+- For every update operation, explain what happens when the caller omits a field.
 - Describe every response field in its schema.
-- End every operation description with a `Required permission:` line. Add a `Plan requirement:` line when a plan gates the operation.
-- Declare on each operation every status code it can return. Define the wording of shared responses once, as components.
-- Use one syntax for list-valued query parameters across the API.
-- Describe the API, not the app's screens. Do not guess who calls an endpoint or why.
-- Do not write lines that only say what the API does not do.
-- Do not put a `description` beside a `$ref`, because Fern ignores it.
+- End every operation description with a `Required permission:` line. Include a `Plan requirement:` line when the operation is restricted to specific plans.
+- Declare every possible status code for each operation. Define shared response descriptions once as reusable components.
+- Use consistent syntax for list-valued query parameters across the API.
+- Describe the API rather than the application's screens. Do not make assumptions about who calls an endpoint or why.
+- Avoid statements that merely describe what the API does not do.
+- Do not place a `description` alongside a `$ref`, as Fern ignores it.
 
 ### Examples and Try it
 
-- Take every example from one consistent, realistic data set. Mask personal data and use generic file names.
-- Pre-fill required fields only.
-- End the Introduction with one request the reader can copy and run, and the response it returns. Read the key from an environment variable.
-- Use the base URL that works today.
-- Keep JSON in guide pages valid against a named spec schema.
+- Use a single, consistent, realistic dataset for all examples. Mask personal data and use generic filenames.
+- Pre-fill only required fields.
+- End the Introduction with a request that readers can copy and run, along with its expected response. Read the API key from an environment variable.
+- Use the currently functional base URL.
+- Ensure all JSON examples in guide pages conform to a named schema in the spec.
 
 ### Auth, errors, limits, and webhooks
 
-- Authentication: name one credential, how to create and revoke it, and what access it inherits from its owner.
-- Errors: list each status code once with its meaning. Separate "cannot see" (`404`) from "can see, cannot do" (`403`) and state the rule once.
-- Errors: index every business error code on the Errors page, with its status, its cause, and what the caller should do.
-- Errors: show the `requestId` that every response returns, and tell callers to quote it to support.
-- Pagination: document the cursor envelope once, and use one wording for `cursor` and `recordsPerPage` on every list operation.
-- Rate limits: publish the limits, their scope, the headers, and the retry behaviour.
-- Versioning: say what counts as a breaking change, and how callers hear about changes.
-- Versioning: say that response enums can gain values, and tell clients to handle unknown ones.
-- Webhooks: document the envelope, one payload example per event, signature steps with a tested code sample, the timestamp tolerance, secret rotation, the timeout, retries, duplicates, ordering, and how to recover missed events.
-- Webhooks: keep the event list on one page. Keep `webhooks:` entries in the spec for other tools and hide them with `x-fern-ignore: true`.
+- Authentication: identify a single credential type, explain how to create and revoke it, and describe the access it inherits from its owner.
+- Errors: list each status code and its meaning once. Distinguish between inaccessible resources (`404`) and accessible resources for which the caller lacks permission to perform an action (`403`). State this rule once.
+- Errors: index every business error code on the Errors page, including its status code, cause, and recommended action.
+- Errors: document the `requestId` returned in every response and instruct callers to quote it when contacting support.
+- Pagination: document the cursor envelope once and use consistent descriptions for `cursor` and `recordsPerPage` across all list operations.
+- Rate limits: document the limits, their scope, associated headers, and retry behaviour.
+- Versioning: define what constitutes a breaking change and explain how callers are notified of changes.
+- Versioning: explain that response enums may gain new values and instruct clients to handle unknown values gracefully.
+- Webhooks: document the envelope, one payload example per event, signature verification steps with a tested code sample, timestamp tolerance, secret rotation, timeout, retries, duplicate deliveries, event ordering, and recovery of missed events.
+- Webhooks: maintain the event list on a single page. Retain `webhooks:` entries in the spec for other tools and hide them from Fern using `x-fern-ignore: true`.
 
 ### Change marking and preview
 
-- Before launch, get owner approval for each breaking change.
+- Before launch, obtain owner approval for every breaking change.
 - After launch, never remove or rename a path, parameter, field, enum value, or `operationId`.
-- Mark a replaced operation or field deprecated with `x-fern-availability`, and name its replacement in the first sentence.
-- Mark text that waits for owner review with one machine-detectable marker, such as `<span data-draft>`. Show it on the preview site only.
-- Mark an operation that is not yet callable with `x-fern-availability: in-development`. Remove the mark when it ships. Do not present it as a step in a working flow.
-- Add a dated changelog entry for every change that is not prose only.
+- Mark superseded operations or fields as deprecated using `x-fern-availability`, and identify their replacements in the first sentence.
+- Mark content awaiting owner review using a consistent, machine-detectable marker, such as `<span data-draft>`. Display this content only on the preview site.
+- Mark operations that are not yet callable with `x-fern-availability: in-development`. Remove the marker when the operation ships. Do not include these operations as steps in a working flow.
+- Add a dated changelog entry for every change other than prose-only changes.
 
 ### Review and release
 
 - Publish every merge to the default branch to a stable Fern preview URL (`fern generate --docs --preview --id staging`).
-- Publish live only through a manual workflow that takes an explicit commit on the default branch. Do not keep a local publish command.
-- Never publish a draft marker.
-- Show the owner each change as before and after, one item at a time. Record the commit the owner reviewed, and ask for a re-review only of what changed since.
-- Paste owner-supplied text verbatim.
-- Before the first release, audit each operation in a table: internal equivalent, anything unusual for an integrator, and contradictions with the app or other pages.
+- Publish to the live site only through a manual workflow that requires an explicit commit on the default branch. Do not maintain a local publish command.
+- Never publish content containing draft markers.
+- Present each change to the owner individually, showing the before and after versions. Record the commit reviewed by the owner and request further review only for changes made since that commit.
+- Use owner-supplied text verbatim.
+- Before the first release, audit every operation in a table covering its internal equivalent, any unusual behaviour relevant to integrators, and any inconsistencies with the application or other documentation pages.
 
 ## Verify
 
-Run these gates on every pull request and again in the live publish job:
+Run the following validation gates on every pull request and again in the live publish job:
 
-- Redocly and Spectral lint with zero errors, and the spec parses as YAML. Turn each written convention into a Spectral rule, such as the permission line and the `403` on role-gated operations.
-- A sync check fails when a public operation is missing from `fern/docs.yml`, listed twice, or internal, or when a guide link points to a missing page.
-- An example check fails when a guide-page JSON block breaks its schema.
+- Redocly and Spectral linting completes with zero errors, and the spec parses successfully as YAML. Enforce each written convention through a Spectral rule, such as the required permission line and the `403` response on role-gated operations.
+- A synchronisation check fails if a public operation is missing from `fern/docs.yml`, an operation is listed more than once, an internal operation is listed, or a guide link points to a nonexistent page.
+- An example validation check fails if a JSON block in a guide page does not conform to its schema.
 - `fern check` passes.
-- A draft-marker check fails on any marker in public content.
-- After launch, `oasdiff breaking` against the default branch reports no breaking change.
+- A draft-marker check fails if any draft marker appears in public content.
+- After launch, `oasdiff breaking` reports no breaking changes against the default branch.
 
-A scheduled job and the live publish job run a contract test against a test deployment. It replays every read example and fails on a status or response body that breaks the spec.
+Run a contract test against a test deployment through both a scheduled job and the live publish job. The test replays every read example and fails if a returned status code or response body violates the spec.
 
-For a wording-only change, prove that only prose changed by diffing the spec with all descriptions stripped.
+For wording-only changes, verify that only prose has changed by comparing versions of the spec with all descriptions stripped.
 
-After a live publish, fetch the changed pages with `curl -sL <page-url>.md` and confirm the new text. The CDN can serve the old page briefly, so retry once.
+After publishing to the live site, fetch the changed pages using `curl -sL <page-url>.md` and confirm that the updated text is present. The CDN may briefly serve stale content, so retry once if necessary.
 
 ## Binds to a stack
 
 The active stack pack identifies:
 
-- where the API definition lives, and whether the backend generates or validates against it;
-- the test deployment the contract test calls;
-- the CI runner for the docs gates and the preview and publish workflows;
-- the secret store for the Fern token.
+- Where the API definition resides and whether the backend generates or validates against it.
+- The test deployment used by the contract test.
+- The CI runner used for documentation validation gates and preview and publish workflows.
+- The secret store containing the Fern token.
 
 ## Interactions
 
-- **Backend RESTful conventions:** the API shape, the cursor envelope, and the error envelope come from `apps/backend/CLAUDE.md`. Record any deliberate difference in the spec for that endpoint.
-- **Base security:** never show a real key, secret, or personal data in an example.
-- **test-mode:** test mode does not change the documented contract.
-- **saas-billing:** source each `Plan requirement:` line from the entitlement catalog.
-- **multi-tenancy:** state in Authentication which organisation a key belongs to and that it cannot reach another.
+- **Backend RESTful conventions:** the API structure, cursor envelope, and error envelope are defined in `apps/backend/CLAUDE.md`. Record any deliberate deviations in the spec for the relevant endpoint.
+- **Base security:** never expose real keys, secrets, or personal data in examples.
+- **test-mode:** test mode does not alter the documented API contract.
+- **saas-billing:** derive each `Plan requirement:` line from the entitlement catalog.
+- **multi-tenancy:** explain in Authentication which organisation an API key belongs to and clarify that it cannot access resources belonging to another organisation.

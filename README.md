@@ -137,7 +137,7 @@ Complete this once when creating a project.
    Copy its development commands into the root `CLAUDE.md`, record the pack under **Learnings**,
    and use its CI section in step 5.
 4. **Choose the add-ons.** Keep the capabilities the project needs, confirm their prerequisites,
-   and delete the others. Keep `api-docs` when outside developers will call the product's API.
+   and delete the others. Keep `api-docs` when external developers will use the product's API.
 5. **Wire the toolchain.**
    - Replace every command placeholder in the root `CLAUDE.md`.
    - Copy `.github/workflows/examples/ci.yml.example` to `.github/workflows/ci.yml` and implement
