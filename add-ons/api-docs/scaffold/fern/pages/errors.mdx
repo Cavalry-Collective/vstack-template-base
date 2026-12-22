@@ -1,9 +1,9 @@
 ---
 title: Errors
-description: Status codes, the error body, and every error code the <Product> API returns.
+description: HTTP status codes, the error response body, and all error codes returned by the <Product> API.
 ---
 
-A failed request returns a status code and a JSON error body.
+When a request fails, the API returns an HTTP status code and a JSON error body.
 
 ## Error body
 
@@ -18,9 +18,9 @@ A failed request returns a status code and a JSON error body.
 }
 ```
 
-- `code` is stable. Branch on it, never on `message`.
-- `requestId` identifies the request. Every response also returns it in the `x-request-id` header. Quote it when you contact support.
-- A `400` response adds `details`, with one entry per invalid field.
+- `code` is stable. Base your error-handling logic on this value, never on `message`.
+- `requestId` uniquely identifies the request. Every response also includes this value in the `x-request-id` header. Include it when contacting support.
+- A `400` response also includes `details`, with one entry for each invalid field.
 
 ## Status codes
 
@@ -28,19 +28,19 @@ A failed request returns a status code and a JSON error body.
 |---|---|
 | `400` | The request is invalid. |
 | `401` | The API key is missing, invalid, or revoked. |
-| `403` | You can see the resource, but your role does not allow this action. |
-| `404` | The resource does not exist, or your key cannot see it. |
+| `403` | You have access to the resource, but your role does not permit this action. |
+| `404` | The resource does not exist or is not accessible to your API key. |
 | `409` | The request conflicts with the resource's current state. |
 | `429` | Too many requests. See [Rate limits](/rate-limits). |
-| `500` | Something went wrong on our side. |
+| `500` | An internal server error occurred. |
 
 ## Error codes
 
 | Code | Status | Cause | What to do |
 |---|---|---|---|
-| `VALIDATION_FAILED` | `400` | A field is missing or invalid. | Fix each field listed in `details`. |
-| `UNAUTHENTICATED` | `401` | The key is missing, invalid, or revoked. | Send a valid key. |
-| `FORBIDDEN` | `403` | Your role does not allow the action. | Ask an admin for a higher role. |
-| `NOT_FOUND` | `404` | The resource does not exist, or your key cannot see it. | Check the ID. |
-| `RATE_LIMITED` | `429` | You sent too many requests. | Wait for `Retry-After` seconds, then retry. |
-| `INTERNAL_ERROR` | `500` | An error on our side. | Retry later. Quote `requestId` if it persists. |
+| `VALIDATION_FAILED` | `400` | A field is missing or invalid. | Correct each field listed in `details`. |
+| `UNAUTHENTICATED` | `401` | The API key is missing, invalid, or revoked. | Provide a valid API key. |
+| `FORBIDDEN` | `403` | Your role does not permit this action. | Ask an administrator to assign you a higher role. |
+| `NOT_FOUND` | `404` | The resource does not exist or is not accessible to your API key. | Check the resource ID. |
+| `RATE_LIMITED` | `429` | You have exceeded the rate limit. | Wait for the number of seconds specified in `Retry-After`, then retry. |
+| `INTERNAL_ERROR` | `500` | An internal server error occurred. | Retry later. If the error persists, include `requestId` when contacting support. |

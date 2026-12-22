@@ -1,9 +1,9 @@
 ---
 title: Webhooks
-description: Events <Product> sends to your endpoint, how to verify them, and how delivery works.
+description: Events sent by <Product>, how to verify their signatures, and how webhook delivery works.
 ---
 
-A webhook sends an HTTP `POST` to your endpoint when something changes in <Product>.
+Webhooks send an HTTP `POST` request to your endpoint when an event occurs in <Product>.
 
 ## Events
 
@@ -11,7 +11,7 @@ A webhook sends an HTTP `POST` to your endpoint when something changes in <Produ
 |---|---|
 | `project.updated` | A project's fields change. |
 
-## Envelope
+## Event envelope
 
 {/* schema: ProjectUpdatedEvent */}
 ```json
@@ -29,11 +29,11 @@ A webhook sends an HTTP `POST` to your endpoint when something changes in <Produ
 
 ## Verify the signature
 
-Each request carries a `<Product>-Signature` header: `t=<timestamp>,v1=<signature>`.
+Each webhook request includes a `<Product>-Signature` header in the following format: `t=<timestamp>,v1=<signature>`.
 
-1. Read the raw request body. Do not parse and re-serialise it first.
-2. Compute an HMAC-SHA256 of `<timestamp>.<raw body>` with your endpoint's signing secret.
-3. Compare it with `v1` in constant time.
+1. Read the raw request body without parsing or re-serialising it.
+2. Compute an HMAC-SHA256 of `<timestamp>.<raw body>` using your endpoint's signing secret.
+3. Compare the computed signature with `v1` using a constant-time comparison.
 4. Reject the request if the timestamp is more than 5 minutes old.
 
 ```javascript
@@ -51,12 +51,12 @@ export function verify(rawBody, header, secret) {
 
 ## Rotate the signing secret
 
-Create a new secret in **Settings** > **Webhooks**. Both secrets stay valid for <n> hours, so you can deploy the new one first.
+Create a new signing secret in **Settings** > **Webhooks**. Both secrets remain valid for <n> hours, allowing you to deploy the new secret before the old one expires.
 
 ## Delivery
 
-- Return any `2xx` status within <n> seconds.
-- A failed delivery is retried <n> times over <n> hours.
-- An event can arrive more than once. Deduplicate on `id`.
-- Events can arrive out of order. Use `createdAt` to order them.
+- Return any `2xx` status code within <n> seconds.
+- Failed deliveries are retried <n> times over <n> hours.
+- Events may be delivered more than once. Use `id` to deduplicate them.
+- Events may arrive out of order. Use `createdAt` to determine their chronological order.
 - To recover missed events, <describe the recovery path>.
