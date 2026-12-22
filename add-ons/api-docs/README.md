@@ -43,7 +43,7 @@ The product provides a stable authentication mechanism for external callers, suc
 - Write each summary using a verb and a noun. Use a consistent verb for each action across the path, `operationId`, and summary.
 - Limit each operation description to what the request does or returns, the default sort order, request-wide rules, meaningful caveats, and permission lines. A meaningful caveat is a behaviour that callers might not expect, such as an ID that changes with each upload.
 - Mention a parameter in the operation description only when it changes the request's default behaviour, as Stripe's List subscriptions does with `status=canceled`. Do not repeat what a parameter does.
-- State the rules a request must meet, such as the states that allow it, as rules: "You can open an ECO only while it is a draft." Do not name HTTP statuses or error codes in operation or parameter descriptions. The Errors page maps each code to its status. Keep facts about the whole request, such as all-or-nothing behaviour.
+- State the rules a request must meet, such as the states that allow it, as rules: "You can archive a project only while it is active." Do not name HTTP statuses or error codes in operation or parameter descriptions. The Errors page maps each code to its status. Keep facts about the whole request, such as all-or-nothing behaviour.
 - Define allowed values, limits, and defaults using schema keywords. Explain each parameter once, in its own description: its meaning, units, applicable conditions and what happens when it is omitted. For `include`, list every value and what it adds.
 - For every update operation, explain what happens when the caller omits a field.
 - Describe every response field in its schema.
