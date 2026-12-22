@@ -143,12 +143,12 @@ Make invalid input impossible to send.
 ### Pagination
 
 - Internal list endpoints use offset pagination: `page`, `recordsPerPage`, `sortBy`, `sortOrder` (`sortOrder` is `asc` or `desc`).
-- Offset list responses use one envelope: `{ "data": [<items>], "page": <n>, "recordsPerPage": <n>, "totalRecords": <total matching the filters> }`.
-- External (`/external/v1`) list endpoints use **cursor pagination**: `cursor`, `recordsPerPage`, `sortBy`, `sortOrder`. The response is the offset envelope minus `page`/`totalRecords`, plus `nextCursor` (`null` when exhausted).
-- `data` is always an array. An empty result is `200` with `[]`, never `404`.
+- Offset-paginated list responses use one envelope: `{ "data": [<items>], "page": <n>, "recordsPerPage": <n>, "totalRecords": <total matching the filters> }`.
+- External (`/external/v1`) list endpoints use **cursor pagination**: `cursor`, `recordsPerPage`, `sortBy`, `sortOrder`. The response uses the same envelope as offset pagination, excluding `page` and `totalRecords` and including `nextCursor` (`null` when exhausted).
+- `data` is always an array. An empty result returns `200` with `[]`, never `404`.
 - Place pagination and sorting parameters after resource-specific filters.
-- Offset paging with `totalRecords` costs a COUNT per request. Where that or deep offsets are impractical (large or frequently-paged datasets), an internal endpoint may adopt cursor pagination as a documented per-endpoint decision, never silently.
-- Flag any endpoint that can return an unbounded collection with no pagination.
+- Offset pagination with `totalRecords` incurs a COUNT per request. When this cost or the use of deep offsets becomes impractical, such as with large or frequently paginated datasets, an internal endpoint may adopt cursor pagination. This must be an explicit, documented per-endpoint decision.
+- Flag any endpoint that can return an unbounded collection without pagination.
 
 ### Status codes
 

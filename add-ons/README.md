@@ -22,7 +22,7 @@ A project may adopt zero or more add-ons and exactly one stack pack.
 
 Record those answers in the requirement spec for the feature. Do not put framework-specific instructions or per-stack appendices in an add-on.
 
-Exception: `api-docs` names its default tools (OpenAPI, Fern, Redocly, Spectral), because the docs site runs apart from the app stack.
+Exception: `api-docs` specifies its default tools (OpenAPI, Fern, Redocly, Spectral) because the documentation site operates independently of the application stack.
 
 ## Requirement specs
 
