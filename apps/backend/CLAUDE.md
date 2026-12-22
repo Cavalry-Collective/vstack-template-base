@@ -142,10 +142,12 @@ Make invalid input impossible to send.
 
 ### Pagination
 
-- List endpoints use `page`, `recordsPerPage`, `sortBy`, `sortOrder` (`sortOrder` is `asc` or `desc`).
-- List responses use one envelope: `{ "data": [<items>], "page": <n>, "recordsPerPage": <n>, "totalRecords": <total matching the filters> }`. `data` is always an array — an empty result is `200` with `[]`, never `404`.
+- Internal list endpoints use offset pagination: `page`, `recordsPerPage`, `sortBy`, `sortOrder` (`sortOrder` is `asc` or `desc`).
+- Offset list responses use one envelope: `{ "data": [<items>], "page": <n>, "recordsPerPage": <n>, "totalRecords": <total matching the filters> }`.
+- External (`/external/v1`) list endpoints use **cursor pagination**: `cursor`, `recordsPerPage`, `sortBy`, `sortOrder`. The response is the offset envelope minus `page`/`totalRecords`, plus `nextCursor` (`null` when exhausted).
+- `data` is always an array. An empty result is `200` with `[]`, never `404`.
 - Place pagination and sorting parameters after resource-specific filters.
-- Offset paging with `totalRecords` costs a COUNT per request. Where that or deep offsets are impractical (large or frequently-paged datasets), an endpoint may adopt **cursor pagination** — the same envelope minus `page`/`totalRecords`, plus `nextCursor` (`null` when exhausted) — as a documented per-endpoint decision, never silently.
+- Offset paging with `totalRecords` costs a COUNT per request. Where that or deep offsets are impractical (large or frequently-paged datasets), an internal endpoint may adopt cursor pagination as a documented per-endpoint decision, never silently.
 - Flag any endpoint that can return an unbounded collection with no pagination.
 
 ### Status codes
@@ -165,7 +167,7 @@ Every error response uses one envelope, produced only by the single error-mappin
 - **`requestId`** — the request's unique ID. It also travels as the **`x-request-id` response header on every response**, success or failure; the body field is the copy the frontend surfaces (see *Cross-app conventions* in `apps/frontend/CLAUDE.md`).
 - Validation failures (`400`) may add `error.details`: a list of `{ "field": <name>, "message": <why> }` entries.
 
-Success shapes for symmetry: a single resource is returned as the object itself (no wrapper); lists use the pagination envelope above.
+Success shapes for symmetry: a single resource is returned as the object itself (no wrapper); lists use the pagination envelopes above.
 
 ### Endpoint contract
 
