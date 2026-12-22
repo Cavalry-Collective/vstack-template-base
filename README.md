@@ -118,6 +118,7 @@ add-on the project does not need.
 | [`multi-tenancy`](add-ons/multi-tenancy/README.md) | Organisation isolation across the application |
 | [`saas-billing`](add-ons/saas-billing/README.md) | Plans, subscriptions, entitlements, seats, and usage |
 | [`seo`](add-ons/seo/README.md) | Crawlable and indexable public pages |
+| [`api-docs`](add-ons/api-docs/README.md) | Documentation site for a public API |
 
 Each add-on defines what the capability must do. The active stack pack supplies the concrete
 implementation. See [Optional add-ons](add-ons/README.md) for prerequisites and adoption rules.
@@ -136,7 +137,7 @@ Complete this once when creating a project.
    Copy its development commands into the root `CLAUDE.md`, record the pack under **Learnings**,
    and use its CI section in step 5.
 4. **Choose the add-ons.** Keep the capabilities the project needs, confirm their prerequisites,
-   and delete the others.
+   and delete the others. Keep `api-docs` when outside developers will call the product's API.
 5. **Wire the toolchain.**
    - Replace every command placeholder in the root `CLAUDE.md`.
    - Copy `.github/workflows/examples/ci.yml.example` to `.github/workflows/ci.yml` and implement
