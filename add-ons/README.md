@@ -22,6 +22,8 @@ A project may adopt zero or more add-ons and exactly one stack pack.
 
 Record those answers in the requirement spec for the feature. Do not put framework-specific instructions or per-stack appendices in an add-on.
 
+Exception: `api-docs` names its default tools (OpenAPI, Fern, Redocly, Spectral), because the docs site runs apart from the app stack.
+
 ## Requirement specs
 
 Add-ons are guidance, not project requirements. Before implementing a non-trivial area, write a spec under `specs/` that:
@@ -54,6 +56,7 @@ Every add-on states its purpose, implementation rules, verification, stack bindi
 | [`multi-tenancy/`](multi-tenancy/README.md) | Isolate organisations within one deployment | tenant guard, scoped data access, storage, client context |
 | [`saas-billing/`](saas-billing/README.md) | Add plans, subscriptions, entitlements, seats, and usage | payment adapter, webhooks, jobs, test sink |
 | [`seo/`](seo/README.md) | Make public pages crawlable and indexable | server rendering, metadata, redirects, sitemap |
+| [`api-docs/`](api-docs/README.md) | Publish documentation for an API that outside developers call | API definition location, request ID and error envelope, docs CI, Fern token |
 
 ## Add an add-on
 
