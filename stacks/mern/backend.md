@@ -31,7 +31,7 @@ Expose `buildContainer({ env, overrides })` and resolve the graph once at startu
 |---|---|
 | Configuration | `env.js`; parse once and pass values inward |
 | Database | `db.js`; open one Mongoose connection and expose `withTransaction` |
-| Request context | middleware that seeds and returns the correlation ID |
+| Request context | middleware that seeds and returns the request ID |
 | Errors | one four-argument middleware registered last |
 | Authentication | router-scoped cookie-session guards |
 | Security headers | `helmet` at bootstrap |

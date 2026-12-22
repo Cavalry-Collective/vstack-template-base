@@ -96,7 +96,7 @@ Before calling a backend change done (the root's *verified means observed* gate)
 
 - Run the test suite for the touched module.
 - Exercise the actual endpoint over HTTP — the happy path plus at least one error path.
-- Confirm the status code, error shape, and correlation id match the *Endpoint contract* and *Cross-cutting* error rules already defined here.
+- Confirm the status code, error shape, and request ID match the *Endpoint contract* and *Cross-cutting* error rules already defined here.
 
 State what you observed (which paths you exercised, what you saw), not just that you ran it.
 
@@ -157,12 +157,12 @@ Use standard codes: `200` retrieved/updated, `201` created, `204` deleted (no bo
 Every error response uses one envelope, produced only by the single error-mapping site (see *Cross-cutting → Errors*):
 
 ```json
-{ "error": { "code": "ORDER_NOT_FOUND", "message": "Order 123 was not found.", "correlationId": "<id>" } }
+{ "error": { "code": "ORDER_NOT_FOUND", "message": "Order 123 was not found.", "requestId": "<id>" } }
 ```
 
 - **`code`** — stable, machine-readable, `SCREAMING_SNAKE_CASE`, named in domain terms. Clients branch on `code`; they never parse `message`.
 - **`message`** — human-readable and safe: no stack traces, SQL, or internal identifiers (what users actually read is governed by the frontend's error-copy rules).
-- **`correlationId`** — the request's correlation id. It also travels as the **`x-correlation-id` response header on every response**, success or failure; the body field is the copy the frontend surfaces (see *Cross-app conventions* in `apps/frontend/CLAUDE.md`).
+- **`requestId`** — the request's unique ID. It also travels as the **`x-request-id` response header on every response**, success or failure; the body field is the copy the frontend surfaces (see *Cross-app conventions* in `apps/frontend/CLAUDE.md`).
 - Validation failures (`400`) may add `error.details`: a list of `{ "field": <name>, "message": <why> }` entries.
 
 Success shapes for symmetry: a single resource is returned as the object itself (no wrapper); lists use the pagination envelope above.
@@ -178,8 +178,8 @@ Concerns that touch every request — auth, context, logging, transactions, erro
 - **Auth:** guards at the controller ring reject unauthenticated requests at the edge; rule-level authorisation that depends on domain state lives in the domain or use case.
 - **Request context / identity:** established at the edge, passed inward as an argument — never read from a global by an inner ring.
 - **Transactions:** the boundary wraps the use case (see Service).
-- **Logging & audit:** one shared path carrying the request's correlation id, so a request traces end to end. Keep it out of the domain. Emit **structured records** (key/value fields, not concatenated strings) at meaningful **levels** — `error` for handled failures, `warn` for recoverable anomalies, `info` for state changes, `debug` behind a flag for diagnostics. **Never log secrets, tokens, credentials, auth headers, or PII; redact at the logging boundary** and log identifiers (e.g. a user id) rather than payloads. Log a failure **once**, where it is handled — not at every ring on the way out (re-logging the same error is the noise the root Principles forbid).
-- **Audit trail:** when the app must answer *who changed what* (permission or role changes, contact-detail edits, moderation, money movement), that is a concern **distinct** from operational logging — logs rotate and aren't queryable as history. Record every meaningful state change through **one shared `record()` call** in the service ring — actor, action, target, and the before/after where it matters — to durable, queryable storage, carrying the request's correlation id. One call site per state change, invoked by the use case that owns the change; not scattered inserts, and not the log stream.
+- **Logging & audit:** one shared path carrying the request ID, so a request traces end to end. Keep it out of the domain. Emit **structured records** (key/value fields, not concatenated strings) at meaningful **levels** — `error` for handled failures, `warn` for recoverable anomalies, `info` for state changes, `debug` behind a flag for diagnostics. **Never log secrets, tokens, credentials, auth headers, or PII; redact at the logging boundary** and log identifiers (e.g. a user id) rather than payloads. Log a failure **once**, where it is handled — not at every ring on the way out (re-logging the same error is the noise the root Principles forbid).
+- **Audit trail:** when the app must answer *who changed what* (permission or role changes, contact-detail edits, moderation, money movement), that is a concern **distinct** from operational logging — logs rotate and aren't queryable as history. Record every meaningful state change through **one shared `record()` call** in the service ring — actor, action, target, and the before/after where it matters — to durable, queryable storage, carrying the request ID. One call site per state change, invoked by the use case that owns the change; not scattered inserts, and not the log stream.
 - **Errors:** the domain raises failures in domain terms; the controller ring is the single place that maps them onto transport responses, using the *Error responses* envelope — one shape app-wide.
 
 ## Standards reference

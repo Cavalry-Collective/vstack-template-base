@@ -20,7 +20,7 @@ Use this add-on when a product feature calls an LLM or another generative AI API
 - Pin the model identifier or version in validated configuration. Treat a model change as a behaviour change and test it before rollout.
 - Put live calls behind the base default-off integration flag. Use a canned response that follows the same output schema while the flag is off.
 
-Record feature, model, tenant or user, tokens, cost, duration, outcome, failure class, and correlation ID for every call. Make usage queryable by feature and tenant or user.
+Record feature, model, tenant or user, tokens, cost, duration, outcome, failure class, and request ID for every call. Make usage queryable by feature and tenant or user.
 
 ## Inference execution
 

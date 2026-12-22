@@ -46,7 +46,7 @@ Give export, bulk-delete, purge, and role-escalation actions separate permission
 
 ### Audit logs
 
-- Record organisation, actor, action, target, outcome, correlation ID, request context, and a redacted before-and-after diff through one `record()` operation.
+- Record organisation, actor, action, target, outcome, request ID, request context, and a redacted before-and-after diff through one `record()` operation.
 - Commit the audit event in the business transaction.
 - Use an append-only store with append and query operations. Expose retention purge through a separate narrow port.
 - Audit denied and failed attempts. Audit an audit-log search once rather than each returned row.

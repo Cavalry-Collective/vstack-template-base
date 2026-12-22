@@ -44,10 +44,10 @@ Use one Django app per feature:
 |---|---|
 | Configuration | django-environ in `config/settings.py`; no other `os.environ` reads |
 | Errors | one DRF exception handler producing the base envelope; unique `IntegrityError` becomes the domain conflict response |
-| Request context | middleware for correlation ID, header, and logging |
+| Request context | middleware for request ID, header, and logging |
 | Authentication | Django sessions, DRF `SessionAuthentication`, CSRF enabled |
 | Transactions | `transaction.atomic` inside write services |
-| Logging | structured logging carrying the correlation ID |
+| Logging | structured logging carrying the request ID |
 | Security headers | Django `SecurityMiddleware` settings |
 | Rate limiting | DRF throttles backed by Django's cache framework |
 
