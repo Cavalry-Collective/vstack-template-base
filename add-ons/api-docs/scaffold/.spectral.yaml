@@ -62,6 +62,45 @@ rules:
       field: name
       function: falsy
 
+  operation-description-names-no-status:
+    description: "Operation descriptions state rules, not HTTP statuses. The Errors page maps each error code to its status."
+    message: "Operation description must not name an HTTP status such as `409`."
+    severity: error
+    given: "$.paths[*][get,put,post,delete]"
+    then:
+      field: description
+      function: pattern
+      functionOptions:
+        notMatch: "`[45][0-9]{2}`"
+
+  list-parameter-repeats:
+    description: "A list parameter is sent by repeating it, so paths and IDs that contain commas stay intact."
+    message: "An array query parameter must set explode: true."
+    severity: error
+    given:
+      - "$.paths[*][get,put,post,delete].parameters[?(@.in == 'query' && @.schema && @.schema.type == 'array')]"
+      - "$.components.parameters[?(@.in == 'query' && @.schema && @.schema.type == 'array')]"
+    then:
+      field: explode
+      function: truthy
+
+  no-preview-availability:
+    description: "Operations not yet callable use in-development. Preview is not used."
+    severity: error
+    given: "$.paths[*][get,put,post,delete]['x-fern-availability']"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          not:
+            anyOf:
+              - const: preview
+              - type: object
+                required: [status]
+                properties:
+                  status:
+                    const: preview
+
   rate-limit-response:
     description: "Every operation declares 429."
     severity: error

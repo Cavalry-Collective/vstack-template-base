@@ -39,16 +39,20 @@ The product provides a stable authentication mechanism for external callers, suc
 
 ### Endpoint reference
 
+- Follow the Stripe API reference, for example https://docs.stripe.com/api/customers/list.md and https://docs.stripe.com/api/subscriptions/list.md. State each fact once, where the reader expects to find it.
 - Write each summary using a verb and a noun. Use a consistent verb for each action across the path, `operationId`, and summary.
 - Limit each operation description to what the request does or returns, the default sort order, request-wide rules, meaningful caveats, and permission lines. A meaningful caveat is a behaviour that callers might not expect, such as an ID that changes with each upload.
-- Define allowed values, limits, and defaults using schema keywords. Use parameter descriptions to explain meaning, units, applicable conditions, and resulting errors.
+- Mention a parameter in the operation description only when it changes the request's default behaviour, as Stripe's List subscriptions does with `status=canceled`. Do not repeat what a parameter does.
+- State the rules a request must meet, such as the states that allow it, as rules: "You can open an ECO only while it is a draft." Do not name HTTP statuses or error codes in operation or parameter descriptions. The Errors page maps each code to its status. Keep facts about the whole request, such as all-or-nothing behaviour.
+- Define allowed values, limits, and defaults using schema keywords. Explain each parameter once, in its own description: its meaning, units, applicable conditions and what happens when it is omitted. For `include`, list every value and what it adds.
 - For every update operation, explain what happens when the caller omits a field.
 - Describe every response field in its schema.
 - End every operation description with a `Required permission:` line. Include a `Plan requirement:` line when the operation is restricted to specific plans.
 - Declare every possible status code for each operation. Define shared response descriptions once as reusable components.
-- Use consistent syntax for list-valued query parameters across the API.
+- Send several values of a list parameter by repeating the parameter. Set `explode: true` and say "Repeat the parameter for each value." Paths and IDs can contain commas, so do not use comma-separated values.
 - Describe the API rather than the application's screens. Do not make assumptions about who calls an endpoint or why.
 - Avoid statements that merely describe what the API does not do.
+- In public text, mention only credentials and errors that public operations can use or return. Keep wording about internal credentials, such as the application's session tokens, on internal operations and their own hidden responses.
 - Do not place a `description` alongside a `$ref`, as Fern ignores it.
 
 ### Examples and Try it
@@ -62,11 +66,12 @@ The product provides a stable authentication mechanism for external callers, suc
 ### Auth, errors, limits, and webhooks
 
 - Authentication: identify a single credential type, explain how to create and revoke it, and describe the access it inherits from its owner.
-- Errors: list each status code and its meaning once. Distinguish between inaccessible resources (`404`) and accessible resources for which the caller lacks permission to perform an action (`403`). State this rule once.
+- Errors: list each status code and its meaning once. Distinguish between inaccessible resources (`404`) and accessible resources for which the caller lacks permission to perform an action (`403`). State this rule once. Return `404` to a caller who cannot see the resource, so its existence stays hidden, and `403` to a caller who can see it but whose role or plan does not allow the action.
+- Errors: state rules that apply to every request once, such as unknown fields returning `400`, rather than in each operation.
 - Errors: index every business error code on the Errors page, including its status code, cause, and recommended action.
 - Errors: document the `requestId` returned in every response and instruct callers to quote it when contacting support.
 - Pagination: document the cursor envelope once and use consistent descriptions for `cursor` and `recordsPerPage` across all list operations.
-- Rate limits: document the limits, their scope, associated headers, and retry behaviour.
+- Rate limits: document the scope of the limits, any rate limit headers, and retry behaviour. Publish a number only if the owner commits to it, because lowering a published limit breaks clients.
 - Versioning: define what constitutes a breaking change and explain how callers are notified of changes.
 - Versioning: explain that response enums may gain new values and instruct clients to handle unknown values gracefully.
 - Webhooks: document the envelope, one payload example per event, signature verification steps with a tested code sample, timestamp tolerance, secret rotation, timeout, retries, duplicate deliveries, event ordering, and recovery of missed events.
@@ -78,7 +83,7 @@ The product provides a stable authentication mechanism for external callers, suc
 - After launch, never remove or rename a path, parameter, field, enum value, or `operationId`.
 - Mark superseded operations or fields as deprecated using `x-fern-availability`, and identify their replacements in the first sentence.
 - Mark content awaiting owner review using a consistent, machine-detectable marker, such as `<span data-draft>`. Display this content only on the preview site.
-- Mark operations that are not yet callable with `x-fern-availability: in-development`. Remove the marker when the operation ships. Do not include these operations as steps in a working flow.
+- Mark operations that are not yet callable with `x-fern-availability: in-development`. Do not use `preview`. Remove the marker when the operation ships. Do not include these operations as steps in a working flow.
 - Add a dated changelog entry for every change other than prose-only changes.
 
 ### Review and release
