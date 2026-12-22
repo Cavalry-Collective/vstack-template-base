@@ -3,8 +3,6 @@ title: Rate limits
 description: How many requests you can send and how to handle rate limit errors.
 ---
 
-| Limit | Scope |
-|---|---|
-| <n> requests per minute | Per API key |
+Each API key has its own rate limit.
 
 Requests that exceed the rate limit return `429` with a `Retry-After` header. Wait for the number of seconds specified in the header before retrying. If you receive several consecutive `429` responses, use exponential backoff.

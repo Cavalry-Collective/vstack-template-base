@@ -36,12 +36,28 @@ rules:
       field: "403"
       function: truthy
 
+  inlined-business-error-response:
+    description: "An inlined 400 or 409 response lists the operation's business error codes and uses the shared Error schema."
+    message: "Inlined {{property}} response must use the Error schema and list codes after 'The `code` field gives the reason:'."
+    severity: error
+    resolved: false
+    given: "$.paths[*][get,put,post,delete].responses[?(@property.match(/^(400|409)$/) && !@['$ref'])]"
+    then:
+      - field: "content.application/json.schema.$ref"
+        function: pattern
+        functionOptions:
+          match: "^#/components/schemas/Error$"
+      - field: "description"
+        function: pattern
+        functionOptions:
+          match: "The `code` field gives the reason:"
+
   error-responses-use-shared-components:
-    description: "4xx and 5xx responses reference a shared response, so each has one wording."
+    description: "4xx and 5xx responses reference a shared response, so each has one wording. Only 400 and 409 may be inlined, to list an operation's business error codes."
     message: "Error response {{property}} must be a $ref to #/components/responses."
     severity: error
     resolved: false
-    given: "$.paths[*][get,put,post,delete].responses[?(@property.match(/^[45]/))]"
+    given: "$.paths[*][get,put,post,delete].responses[?(@property.match(/^[45]/) && !@property.match(/^(400|409)$/))]"
     then:
       - field: "$ref"
         function: truthy
@@ -61,6 +77,45 @@ rules:
     then:
       field: name
       function: falsy
+
+  operation-description-names-no-status:
+    description: "Operation descriptions state rules, not HTTP statuses. The operation's 400 or 409 response lists its business error codes."
+    message: "Operation description must not name an HTTP status such as `409`."
+    severity: error
+    given: "$.paths[*][get,put,post,delete]"
+    then:
+      field: description
+      function: pattern
+      functionOptions:
+        notMatch: "`[45][0-9]{2}`"
+
+  list-parameter-repeats:
+    description: "A list parameter is sent by repeating it, so paths and IDs that contain commas stay intact."
+    message: "An array query parameter must set explode: true."
+    severity: error
+    given:
+      - "$.paths[*][get,put,post,delete].parameters[?(@.in == 'query' && @.schema && @.schema.type == 'array')]"
+      - "$.components.parameters[?(@.in == 'query' && @.schema && @.schema.type == 'array')]"
+    then:
+      field: explode
+      function: truthy
+
+  no-preview-availability:
+    description: "Operations not yet callable use in-development. Preview is not used."
+    severity: error
+    given: "$.paths[*][get,put,post,delete]['x-fern-availability']"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          not:
+            anyOf:
+              - const: preview
+              - type: object
+                required: [status]
+                properties:
+                  status:
+                    const: preview
 
   rate-limit-response:
     description: "Every operation declares 429."
