@@ -43,7 +43,7 @@ The product provides a stable authentication mechanism for external callers, suc
 - Write each summary using a verb and a noun. Use a consistent verb for each action across the path, `operationId`, and summary.
 - Limit each operation description to what the request does or returns, the default sort order, request-wide rules, meaningful caveats, and permission lines. A meaningful caveat is a behaviour that callers might not expect, such as an ID that changes with each upload.
 - Mention a parameter in the operation description only when it changes the request's default behaviour, as Stripe's List subscriptions does with `status=canceled`. Do not repeat what a parameter does.
-- State the rules a request must meet, such as the states that allow it, as rules: "You can archive a project only while it is active." Do not name HTTP statuses or error codes in operation or parameter descriptions. The Errors page maps each code to its status. Keep facts about the whole request, such as all-or-nothing behaviour.
+- State the rules a request must meet, such as the states that allow it, as rules: "You can archive a project only while it is active." Do not name HTTP statuses or error codes in operation or parameter descriptions. The operation's `400` or `409` response lists its business error codes. Keep facts about the whole request, such as all-or-nothing behaviour.
 - Define allowed values, limits, and defaults using schema keywords. Explain each parameter once, in its own description: its meaning, units, applicable conditions and what happens when it is omitted. For `include`, list every value and what it adds.
 - For every update operation, explain what happens when the caller omits a field.
 - Describe every response field in its schema.
@@ -66,9 +66,9 @@ The product provides a stable authentication mechanism for external callers, suc
 ### Auth, errors, limits, and webhooks
 
 - Authentication: identify a single credential type, explain how to create and revoke it, and describe the access it inherits from its owner.
-- Errors: list each status code and its meaning once. Distinguish between inaccessible resources (`404`) and accessible resources for which the caller lacks permission to perform an action (`403`). State this rule once. Return `404` to a caller who cannot see the resource, so its existence stays hidden, and `403` to a caller who can see it but whose role or plan does not allow the action.
+- Errors: list each status code and its meaning once. Distinguish between inaccessible resources (`404`) and accessible resources for which the caller lacks permission to perform an action (`403`). State this rule once. Return `404` to a caller who cannot see the resource, so its existence stays hidden, and `403` to a caller who can see it but whose role or plan does not allow the action. In public text, describe `403` the standard way, as missing permission ("You do not have permission to perform this action."), without explaining visibility.
 - Errors: state rules that apply to every request once, such as unknown fields returning `400`, rather than in each operation.
-- Errors: index every business error code on the Errors page, including its status code, cause, and recommended action.
+- Errors: list business error codes per endpoint, never in one long table. An operation that returns business codes inlines its `400` or `409` response: the description starts with "The `code` field gives the reason:", then one bullet per code with its cause and what to do. The response keeps the shared `Error` schema and uses a business code in its example. The Errors page lists only the general codes.
 - Errors: document the `requestId` returned in every response and instruct callers to quote it when contacting support.
 - Pagination: document the cursor envelope once and use consistent descriptions for `cursor` and `recordsPerPage` across all list operations.
 - Rate limits: document the scope of the limits, any rate limit headers, and retry behaviour. Publish a number only if the owner commits to it, because lowering a published limit breaks clients.

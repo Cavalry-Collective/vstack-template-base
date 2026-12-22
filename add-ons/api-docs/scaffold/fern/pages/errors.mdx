@@ -1,6 +1,6 @@
 ---
 title: Errors
-description: HTTP status codes, the error response body, and all error codes returned by the <Product> API.
+description: HTTP status codes, the error response body, and the general error codes returned by the <Product> API.
 ---
 
 When a request fails, the API returns an HTTP status code and a JSON error body.
@@ -28,7 +28,7 @@ When a request fails, the API returns an HTTP status code and a JSON error body.
 |---|---|
 | `400` | The request is invalid. |
 | `401` | The API key is missing, invalid, or revoked. |
-| `403` | You have access to the resource, but your role does not permit this action. |
+| `403` | You do not have permission to perform this action. |
 | `404` | The resource does not exist or is not accessible to your API key. |
 | `409` | The request conflicts with the resource's current state. |
 | `429` | Too many requests. See [Rate limits](/rate-limits). |
@@ -36,11 +36,13 @@ When a request fails, the API returns an HTTP status code and a JSON error body.
 
 ## Error codes
 
+These codes apply to every operation. An operation with business rules lists its own codes under its `400` or `409` response.
+
 | Code | Status | Cause | What to do |
 |---|---|---|---|
 | `VALIDATION_FAILED` | `400` | A field is missing or invalid. | Correct each field listed in `details`. |
 | `UNAUTHENTICATED` | `401` | The API key is missing, invalid, or revoked. | Provide a valid API key. |
-| `FORBIDDEN` | `403` | Your role does not permit this action. | Ask an administrator to assign you a higher role. |
+| `FORBIDDEN` | `403` | You do not have permission to perform this action. | Ask an administrator to assign you a higher role. |
 | `NOT_FOUND` | `404` | The resource does not exist or is not accessible to your API key. | Check the resource ID. |
 | `RATE_LIMITED` | `429` | You have exceeded the rate limit. | Wait for the number of seconds specified in `Retry-After`, then retry. |
 | `INTERNAL_ERROR` | `500` | An internal server error occurred. | Retry later. If the error persists, include `requestId` when contacting support. |

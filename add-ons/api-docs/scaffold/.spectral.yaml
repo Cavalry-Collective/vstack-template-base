@@ -36,12 +36,28 @@ rules:
       field: "403"
       function: truthy
 
+  inlined-business-error-response:
+    description: "An inlined 400 or 409 response lists the operation's business error codes and uses the shared Error schema."
+    message: "Inlined {{property}} response must use the Error schema and list codes after 'The `code` field gives the reason:'."
+    severity: error
+    resolved: false
+    given: "$.paths[*][get,put,post,delete].responses[?(@property.match(/^(400|409)$/) && !@['$ref'])]"
+    then:
+      - field: "content.application/json.schema.$ref"
+        function: pattern
+        functionOptions:
+          match: "^#/components/schemas/Error$"
+      - field: "description"
+        function: pattern
+        functionOptions:
+          match: "The `code` field gives the reason:"
+
   error-responses-use-shared-components:
-    description: "4xx and 5xx responses reference a shared response, so each has one wording."
+    description: "4xx and 5xx responses reference a shared response, so each has one wording. Only 400 and 409 may be inlined, to list an operation's business error codes."
     message: "Error response {{property}} must be a $ref to #/components/responses."
     severity: error
     resolved: false
-    given: "$.paths[*][get,put,post,delete].responses[?(@property.match(/^[45]/))]"
+    given: "$.paths[*][get,put,post,delete].responses[?(@property.match(/^[45]/) && !@property.match(/^(400|409)$/))]"
     then:
       - field: "$ref"
         function: truthy
@@ -63,7 +79,7 @@ rules:
       function: falsy
 
   operation-description-names-no-status:
-    description: "Operation descriptions state rules, not HTTP statuses. The Errors page maps each error code to its status."
+    description: "Operation descriptions state rules, not HTTP statuses. The operation's 400 or 409 response lists its business error codes."
     message: "Operation description must not name an HTTP status such as `409`."
     severity: error
     given: "$.paths[*][get,put,post,delete]"
