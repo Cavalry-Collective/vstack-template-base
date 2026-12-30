@@ -219,26 +219,7 @@ The reviewer reports each finding with the file, line number, problem and sugges
 
 For each behaviour, record the evidence that demonstrates it: the command or API call you ran and the output you observed, or a video or screenshot for a change users can see.
 
-Write the PR description using the template below. Put the evidence in the Demo section. Upload each video or screenshot into the PR description using browser automation, because GitHub has no API for this. GitHub hosts these files outside the repo. Never commit evidence files to the repo or push them to a branch. Keep the source files outside the repo, for example in a temporary folder. Proofread it, show it to the user and wait for confirmation. Once confirmed, push the branch and open the PR.
-
-```markdown
-<One line: what the PR adds.>
-- <One bullet per user-visible behaviour.>
-- <Who can see it, and the feature flag that hides it.>
-
-## Demo
-### 1. <Flow name>
-<video>
-
-### 2. <Flow name>
-<video>
-
-## Tests
-- <Each flow test extended or added, and why a new flow was needed.>
-
-## Additional notes
-- <Anything reviewers should know, such as new dependencies, config values, deploy order or refactoring.>
-```
+Write the PR description using `.github/PULL_REQUEST_TEMPLATE.md`. Put the evidence in the Demo section. Upload each video or screenshot into the PR description using browser automation, because GitHub has no API for this. GitHub hosts these files outside the repo. Never commit evidence files to the repo or push them to a branch. Keep the source files outside the repo, for example in a temporary folder. Proofread it, show it to the user and wait for confirmation. Once confirmed, push the branch and open the PR.
 
 #### Step 9. Ask for review
 
